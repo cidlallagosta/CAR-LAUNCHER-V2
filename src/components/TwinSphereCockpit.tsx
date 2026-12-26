@@ -2,6 +2,7 @@ import React from 'react';
 import {
   BatteryCharging,
   Bluetooth,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Cloud,
@@ -11,6 +12,8 @@ import {
   CloudSun,
   CornerUpLeft,
   CornerUpRight,
+  Disc3,
+  FastForward,
   Gauge,
   Globe,
   Grid,
@@ -25,24 +28,26 @@ import {
   Play,
   Plus,
   Radio,
+  Rewind,
   Satellite,
   Settings,
   Signal,
-  SkipBack,
-  SkipForward,
   Smartphone,
   Sparkles,
   Square,
   Sun,
   Sunrise,
   Sunset,
+  Usb,
   Wifi,
   Wind,
 } from 'lucide-react';
 import {
   ActiveModal,
   AudioTrack,
+  CarAppItem,
   LauncherSettings,
+  LiveMediaState,
   LiveWeatherInfo,
   NavAlertState,
   ResolvedWeatherScene,
@@ -51,6 +56,7 @@ import {
   VehicleTelemetry,
   WeatherScene,
   WingId,
+  WingSlotConfig,
 } from '../types/launcher';
 import { WEATHER_PALETTES, WEATHER_SCENE_LABELS } from '../utils/weatherEngine';
 import { WeatherBackdrop } from './WeatherBackdrop';
@@ -59,6 +65,9 @@ interface TwinSphereCockpitProps {
   now: Date;
   theme: ThemePreset;
   settings: LauncherSettings;
+  wings: WingSlotConfig[];
+  apps: CarAppItem[];
+  onWingClick: (wingId: WingId) => void;
   onOpenModal: (modal: ActiveModal) => void;
   rightDialMode: RightDialMode;
   onToggleRightDialMode: () => void;
@@ -72,6 +81,7 @@ interface TwinSphereCockpitProps {
   onToggleRadio: () => void;
   radioStationName: string;
   radioFreq: number;
+  liveMedia?: LiveMediaState | null;
   telemetry: VehicleTelemetry;
   gpsSatellites: number;
   wifiOn: boolean;
@@ -85,6 +95,7 @@ interface TwinSphereCockpitProps {
   onCycleWeatherScene: () => void;
   simDriving: boolean;
   onToggleSimDriving: () => void;
+  navAppActive: boolean;
   navAlert: NavAlertState;
   onCycleNavAlert: () => void;
   onAdjustVolume: (delta: number) => void;
@@ -143,6 +154,9 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
   now,
   theme,
   settings,
+  wings,
+  apps,
+  onWingClick,
   onOpenModal,
   rightDialMode,
   onToggleRightDialMode,
@@ -156,6 +170,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
   onToggleRadio,
   radioStationName,
   radioFreq,
+  liveMedia,
   telemetry,
   gpsSatellites,
   wifiOn,
@@ -169,6 +184,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
   onCycleWeatherScene,
   simDriving,
   onToggleSimDriving,
+  navAppActive,
   navAlert,
   onCycleNavAlert,
   onAdjustVolume,
@@ -251,41 +267,118 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
   const spActiveArc = spTotalArc * speedRatio;
   const needleAngleDeg = -120 + speedRatio * 240;
 
-  // Media progress ring (right sphere)
-  const mdR = 96;
-  const mdCirc = 2 * Math.PI * mdR;
-  const trackRatio =
-    currentTrack.durationSec > 0
-      ? Math.min(1, trackProgressSec / currentTrack.durationSec)
-      : 0;
-  const mediaProgressArc = mdCirc * trackRatio;
+  // Media & Radio Now Playing (Android Auto / CarPlay / TLink style inside RIGHT sphere)
+  const hasLiveSession = Boolean(liveMedia && (liveMedia.title || liveMedia.sourceName));
+  const isRadioView = hasLiveSession ? Boolean(liveMedia?.isRadio) : rightDialMode === 'radio';
+  const nowPlayingSource = hasLiveSession
+    ? liveMedia?.sourceName || (isRadioView ? 'Radio FM' : 'Multimedia')
+    : isRadioView
+      ? 'MI-RADIO · FM'
+      : currentTrack.source;
+  const nowPlayingTitle = hasLiveSession
+    ? liveMedia?.title || (isRadioView ? `${radioFreq.toFixed(1)} MHz` : currentTrack.title)
+    : isRadioView
+      ? radioStationName
+      : currentTrack.title;
+  const nowPlayingSubtitle = hasLiveSession
+    ? liveMedia?.artist || liveMedia?.album || (isRadioView ? 'En directo' : nowPlayingSource)
+    : isRadioView
+      ? `${radioFreq.toFixed(1)} MHz · ${isEs ? 'En directo' : 'Live'}`
+      : currentTrack.artist;
+  const nowPlayingActive = hasLiveSession
+    ? Boolean(liveMedia?.playing)
+    : isRadioView
+      ? radioActive
+      : isPlaying;
 
-  // Highway dash speed & car suspension cadence
-  const roadDuration =
-    telemetry.speedKmh > 1
-      ? `${Math.max(0.22, Math.min(1.6, 28 / telemetry.speedKmh)).toFixed(2)}s`
-      : '0s';
-  const carMotionDuration =
-    telemetry.speedKmh > 1
-      ? `${Math.max(0.75, Math.min(2.2, 95 / telemetry.speedKmh)).toFixed(2)}s`
-      : '2.6s';
+  const progressRatio = hasLiveSession
+    ? liveMedia?.durationMs && liveMedia.durationMs > 0
+      ? Math.max(0, Math.min(1, (liveMedia.positionMs || 0) / liveMedia.durationMs))
+      : isRadioView
+        ? nowPlayingActive
+          ? 1
+          : 0.25
+        : nowPlayingActive
+          ? 0.35
+          : 0.14
+    : isRadioView
+      ? radioActive
+        ? 1
+        : 0.22
+      : currentTrack.durationSec > 0
+        ? Math.max(0.06, Math.min(1, trackProgressSec / currentTrack.durationSec))
+        : 0.14;
+
+  const mdR = 114;
+  const mdCirc = 2 * Math.PI * mdR;
+  const mediaProgressArc = mdCirc * progressRatio;
+
+  const sourceLow = nowPlayingSource.toLowerCase();
+  const sourceStyle = (() => {
+    if (isRadioView || sourceLow.includes('radio') || sourceLow.includes('fm')) {
+      return {
+        dot: '#fbbf24',
+        grad: 'from-amber-500/90 via-orange-600/85 to-slate-950',
+        kind: 'radio' as const,
+      };
+    }
+    if (sourceLow.includes('spotify')) {
+      return {
+        dot: '#1db954',
+        grad: 'from-amber-400 via-orange-600 to-zinc-950',
+        kind: 'spotify' as const,
+      };
+    }
+    if (sourceLow.includes('deezer')) {
+      return {
+        dot: '#a855f7',
+        grad: 'from-fuchsia-500 via-purple-700 to-slate-950',
+        kind: 'deezer' as const,
+      };
+    }
+    if (sourceLow.includes('audible')) {
+      return {
+        dot: '#f97316',
+        grad: 'from-orange-400 via-amber-700 to-stone-950',
+        kind: 'audible' as const,
+      };
+    }
+    if (sourceLow.includes('usb')) {
+      return {
+        dot: '#38bdf8',
+        grad: 'from-cyan-400 via-sky-700 to-slate-950',
+        kind: 'usb' as const,
+      };
+    }
+    return {
+      dot: theme.accent,
+      grad: 'from-sky-400 via-indigo-700 to-slate-950',
+      kind: 'media' as const,
+    };
+  })();
+
+  // Highway dash speed & car suspension cadence (also animated whenever a navigation app is open)
+  const isCarMoving = telemetry.speedKmh > 1 || navAppActive;
+  const effectiveSpeedKmh = telemetry.speedKmh > 1 ? telemetry.speedKmh : navAppActive ? 48 : 0;
+  const roadDuration = isCarMoving
+    ? `${Math.max(0.22, Math.min(1.5, 28 / effectiveSpeedKmh)).toFixed(2)}s`
+    : '0s';
+  const carMotionDuration = isCarMoving
+    ? `${Math.max(0.75, Math.min(2.1, 95 / effectiveSpeedKmh)).toFixed(2)}s`
+    : '2.6s';
 
   const shortTitle =
-    currentTrack.title.length > 17
-      ? `${currentTrack.title.slice(0, 16)}…`
-      : currentTrack.title;
-  const shortArtist =
-    currentTrack.artist.length > 19
-      ? `${currentTrack.artist.slice(0, 18)}…`
-      : currentTrack.artist;
-  const shortStation =
-    radioStationName.length > 17
-      ? `${radioStationName.slice(0, 16)}…`
-      : radioStationName;
+    nowPlayingTitle.length > 18
+      ? `${nowPlayingTitle.slice(0, 17)}…`
+      : nowPlayingTitle;
+  const shortSubtitle =
+    nowPlayingSubtitle.length > 22
+      ? `${nowPlayingSubtitle.slice(0, 21)}…`
+      : nowPlayingSubtitle;
 
-  const wingMeta: {
+  const wingSlotCoords: {
     id: WingId;
-    label: string;
+    defaultLabel: string;
     side: 'left' | 'right';
     row: 0 | 1 | 2;
     labelX: number;
@@ -293,13 +386,31 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
     iconX: number;
     iconY: number;
   }[] = [
-    { id: 'radio', label: 'RADIO', side: 'left', row: 0, labelX: 138, labelY: 152, iconX: 256, iconY: 162 },
-    { id: 'navi', label: 'NAVI', side: 'left', row: 1, labelX: 122, labelY: 244, iconX: 242, iconY: 240 },
-    { id: 'music', label: isEs ? 'MÚSICA' : 'MUSIC', side: 'left', row: 2, labelX: 138, labelY: 334, iconX: 256, iconY: 318 },
-    { id: 'phone', label: isEs ? 'TELÉFONO' : 'PHONE', side: 'right', row: 0, labelX: 682, labelY: 152, iconX: 564, iconY: 162 },
-    { id: 'internet', label: 'INTERNET', side: 'right', row: 1, labelX: 698, labelY: 244, iconX: 578, iconY: 240 },
-    { id: 'apps', label: 'APPS', side: 'right', row: 2, labelX: 682, labelY: 334, iconX: 564, iconY: 318 },
+    { id: 'radio', defaultLabel: 'RADIO', side: 'left', row: 0, labelX: 138, labelY: 152, iconX: 256, iconY: 162 },
+    { id: 'navi', defaultLabel: 'NAVI', side: 'left', row: 1, labelX: 122, labelY: 244, iconX: 242, iconY: 240 },
+    { id: 'music', defaultLabel: isEs ? 'MÚSICA' : 'MUSIC', side: 'left', row: 2, labelX: 138, labelY: 334, iconX: 256, iconY: 318 },
+    { id: 'phone', defaultLabel: isEs ? 'TELÉFONO' : 'PHONE', side: 'right', row: 0, labelX: 682, labelY: 152, iconX: 564, iconY: 162 },
+    { id: 'internet', defaultLabel: 'INTERNET', side: 'right', row: 1, labelX: 698, labelY: 244, iconX: 578, iconY: 240 },
+    { id: 'apps', defaultLabel: 'APPS', side: 'right', row: 2, labelX: 682, labelY: 334, iconX: 564, iconY: 318 },
   ];
+
+  const wingMeta = wingSlotCoords.map((slot) => {
+    const cfg = wings.find((w) => w.id === slot.id);
+    const linkedApp = cfg?.assignedAppId
+      ? apps.find((a) => a.id === cfg.assignedAppId)
+      : undefined;
+    const rawLabel = cfg
+      ? isEs
+        ? cfg.labelEs
+        : cfg.labelEn
+      : slot.defaultLabel;
+    const label = rawLabel.trim().toUpperCase().slice(0, 10) || slot.defaultLabel;
+    return {
+      ...slot,
+      label,
+      linkedApp,
+    };
+  });
 
   const renderWingIcon = (id: WingId) => {
     const props = { size: 22, strokeWidth: 2, color: '#f4f4f5' };
@@ -324,45 +435,55 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
 
     if (navAlert.type === 'left') {
       return (
-        <div className="nav-alert-pulse flex flex-col items-center gap-0.5 drop-shadow-[0_6px_16px_rgba(0,0,0,0.85)]">
+        <div className="nav-alert-pulse flex flex-col items-center gap-0.5 drop-shadow-[0_8px_18px_rgba(0,0,0,0.85)]">
           <div
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center border-2 border-white/85 shadow-lg"
-            style={{ backgroundColor: 'rgba(14, 116, 144, 0.94)' }}
+            className="px-2.5 py-2 rounded-2xl flex items-center gap-2 border-2 border-white/90 shadow-xl"
+            style={{ backgroundColor: '#0f766e' }}
           >
-            <CornerUpLeft size={26} className="text-white" strokeWidth={2.75} />
+            <CornerUpLeft size={28} className="text-white shrink-0" strokeWidth={3} />
+            <div className="flex flex-col leading-tight text-left">
+              <span className="font-mono-tabular text-xs font-extrabold text-white whitespace-nowrap">
+                {navAlert.distanceM} m
+              </span>
+              <span className="text-[10px] font-semibold text-emerald-100 whitespace-nowrap">
+                {isEs ? 'Izquierda' : 'Left'}
+              </span>
+            </div>
           </div>
-          <span className="font-mono-tabular text-[10px] font-bold text-white drop-shadow whitespace-nowrap">
-            {navAlert.distanceM} m
-          </span>
         </div>
       );
     }
 
     if (navAlert.type === 'right') {
       return (
-        <div className="nav-alert-pulse flex flex-col items-center gap-0.5 drop-shadow-[0_6px_16px_rgba(0,0,0,0.85)]">
+        <div className="nav-alert-pulse flex flex-col items-center gap-0.5 drop-shadow-[0_8px_18px_rgba(0,0,0,0.85)]">
           <div
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center border-2 border-white/85 shadow-lg"
-            style={{ backgroundColor: 'rgba(14, 116, 144, 0.94)' }}
+            className="px-2.5 py-2 rounded-2xl flex items-center gap-2 border-2 border-white/90 shadow-xl"
+            style={{ backgroundColor: '#0f766e' }}
           >
-            <CornerUpRight size={26} className="text-white" strokeWidth={2.75} />
+            <CornerUpRight size={28} className="text-white shrink-0" strokeWidth={3} />
+            <div className="flex flex-col leading-tight text-left">
+              <span className="font-mono-tabular text-xs font-extrabold text-white whitespace-nowrap">
+                {navAlert.distanceM} m
+              </span>
+              <span className="text-[10px] font-semibold text-emerald-100 whitespace-nowrap">
+                {isEs ? 'Derecha' : 'Right'}
+              </span>
+            </div>
           </div>
-          <span className="font-mono-tabular text-[10px] font-bold text-white drop-shadow whitespace-nowrap">
-            {navAlert.distanceM} m
-          </span>
         </div>
       );
     }
 
     if (navAlert.type === 'stop') {
       return (
-        <div className="nav-alert-pulse flex flex-col items-center gap-0.5 drop-shadow-[0_6px_16px_rgba(0,0,0,0.85)]">
-          <svg width="46" height="46" viewBox="0 0 64 64" aria-label="STOP">
+        <div className="nav-alert-pulse flex flex-col items-center gap-0.5 drop-shadow-[0_8px_18px_rgba(0,0,0,0.85)]">
+          <svg width="52" height="52" viewBox="0 0 64 64" aria-label="STOP">
             <polygon
               points="20,4 44,4 60,20 60,44 44,60 20,60 4,44 4,20"
               fill="#dc2626"
               stroke="#ffffff"
-              strokeWidth="4"
+              strokeWidth="4.2"
               strokeLinejoin="round"
             />
             <text
@@ -378,7 +499,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
               STOP
             </text>
           </svg>
-          <span className="font-mono-tabular text-[10px] font-bold text-red-200 drop-shadow whitespace-nowrap">
+          <span className="font-mono-tabular text-[11px] font-bold text-red-100 drop-shadow whitespace-nowrap">
             {navAlert.distanceM} m
           </span>
         </div>
@@ -387,23 +508,23 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
 
     if (navAlert.type === 'traffic_light') {
       return (
-        <div className="nav-alert-pulse flex flex-col items-center gap-0.5 drop-shadow-[0_6px_16px_rgba(0,0,0,0.85)]">
-          <svg width="34" height="50" viewBox="0 0 44 68" aria-label="Semáforo">
+        <div className="nav-alert-pulse flex flex-col items-center gap-0.5 drop-shadow-[0_8px_18px_rgba(0,0,0,0.85)]">
+          <svg width="38" height="56" viewBox="0 0 44 68" aria-label="Semáforo">
             <rect
               x="6"
               y="4"
               width="32"
               height="60"
               rx="10"
-              fill="#111827"
-              stroke="#e5e7eb"
-              strokeWidth="2.5"
+              fill="#0f172a"
+              stroke="#f1f5f9"
+              strokeWidth="2.8"
             />
-            <circle cx="22" cy="18" r="7" fill="#ef4444" />
-            <circle cx="22" cy="34" r="7" fill="#f59e0b" />
-            <circle cx="22" cy="50" r="7" fill="#166534" fillOpacity="0.4" />
+            <circle cx="22" cy="18" r="7.5" fill="#ef4444" />
+            <circle cx="22" cy="34" r="7.5" fill="#f59e0b" />
+            <circle cx="22" cy="50" r="7.5" fill="#22c55e" fillOpacity="0.45" />
           </svg>
-          <span className="font-mono-tabular text-[10px] font-bold text-amber-200 drop-shadow whitespace-nowrap">
+          <span className="font-mono-tabular text-[11px] font-bold text-amber-100 drop-shadow whitespace-nowrap">
             {navAlert.distanceM} m
           </span>
         </div>
@@ -628,9 +749,9 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
             strokeOpacity="0.62"
             strokeWidth="5"
             strokeDasharray="3 36"
-            className={telemetry.speedKmh > 1 ? 'road-dash-moving' : ''}
+            className={isCarMoving ? 'road-dash-moving' : ''}
             style={
-              telemetry.speedKmh > 1
+              isCarMoving
                 ? ({ '--road-speed': roadDuration } as React.CSSProperties)
                 : undefined
             }
@@ -644,9 +765,9 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
             strokeOpacity="0.62"
             strokeWidth="5"
             strokeDasharray="3 36"
-            className={telemetry.speedKmh > 1 ? 'road-dash-moving' : ''}
+            className={isCarMoving ? 'road-dash-moving' : ''}
             style={
-              telemetry.speedKmh > 1
+              isCarMoving
                 ? ({ '--road-speed': roadDuration } as React.CSSProperties)
                 : undefined
             }
@@ -668,12 +789,12 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
               />
             );
           })}
-          {/* Perspective moving side asphalt streaks when driving */}
-          {telemetry.speedKmh > 1 && (
+          {/* Perspective moving side asphalt streaks when driving or navigating */}
+          {isCarMoving && (
             <g
               stroke={weatherPalette.roadLine}
-              strokeOpacity="0.45"
-              strokeWidth="2.2"
+              strokeOpacity="0.48"
+              strokeWidth="2.4"
               strokeDasharray="18 32"
               className="road-dash-moving"
               style={{ '--road-speed': roadDuration } as React.CSSProperties}
@@ -693,9 +814,9 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
             strokeOpacity="0.72"
             strokeWidth="3.5"
             strokeDasharray="24 24"
-            className={telemetry.speedKmh > 1 ? 'road-dash-moving' : ''}
+            className={isCarMoving ? 'road-dash-moving' : ''}
             style={
-              telemetry.speedKmh > 1
+              isCarMoving
                 ? ({ '--road-speed': roadDuration } as React.CSSProperties)
                 : undefined
             }
@@ -727,54 +848,58 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
             >
               <defs>
                 <linearGradient id="lwChromeRing" x1="12%" y1="6%" x2="88%" y2="94%">
-                  <stop offset="0%" stopColor="#f1f5f9" />
-                  <stop offset="20%" stopColor="#8592a6" />
-                  <stop offset="48%" stopColor="#f8fafc" />
-                  <stop offset="74%" stopColor="#58657a" />
-                  <stop offset="100%" stopColor="#dbe4f0" />
+                  <stop offset="0%" stopColor="#f8fafc" stopOpacity="0.95" />
+                  <stop offset="24%" stopColor={weatherPalette.glassStroke} />
+                  <stop offset="50%" stopColor="#ffffff" stopOpacity="0.9" />
+                  <stop offset="76%" stopColor={weatherPalette.flareOuter} stopOpacity="0.65" />
+                  <stop offset="100%" stopColor={weatherPalette.railHighlight} stopOpacity="0.9" />
                 </linearGradient>
                 <radialGradient id="lwOuter" cx="50%" cy="46%" r="58%">
-                  <stop offset="0%" stopColor="#46536b" stopOpacity="0.88" />
-                  <stop offset="62%" stopColor="#242f45" stopOpacity="0.9" />
-                  <stop offset="100%" stopColor="#121826" stopOpacity="0.92" />
+                  <stop offset="0%" stopColor={weatherPalette.glassCore} />
+                  <stop offset="66%" stopColor={weatherPalette.glassEdge} />
+                  <stop offset="100%" stopColor={weatherPalette.roadBottom} stopOpacity="0.54" />
                 </radialGradient>
-                <radialGradient id="lwMid" cx="50%" cy="48%" r="52%">
-                  <stop offset="52%" stopColor="#2c374f" />
-                  <stop offset="84%" stopColor="#4b5973" />
-                  <stop offset="100%" stopColor="#1d2638" />
+                <radialGradient id="lwMid" cx="50%" cy="46%" r="54%">
+                  <stop offset="48%" stopColor={weatherPalette.glassCore} />
+                  <stop offset="86%" stopColor={weatherPalette.glassEdge} />
+                  <stop offset="100%" stopColor={weatherPalette.roadBottom} stopOpacity="0.64" />
                 </radialGradient>
-                <radialGradient id="lwCore" cx="50%" cy="38%" r="60%">
-                  <stop offset="0%" stopColor="#4b5a78" />
-                  <stop offset="58%" stopColor="#232d42" />
-                  <stop offset="100%" stopColor="#131926" />
+                <radialGradient id="lwCore" cx="50%" cy="38%" r="62%">
+                  <stop offset="0%" stopColor={weatherPalette.glassCore} />
+                  <stop offset="60%" stopColor={weatherPalette.glassEdge} />
+                  <stop offset="100%" stopColor={weatherPalette.roadBottom} stopOpacity="0.72" />
                 </radialGradient>
                 <radialGradient id="lwHalo" cx="50%" cy="50%" r="50%">
-                  <stop offset="60%" stopColor="#60a5fa" stopOpacity="0.34" />
-                  <stop offset="84%" stopColor="#818cf8" stopOpacity="0.16" />
-                  <stop offset="100%" stopColor="#1e3a8a" stopOpacity="0" />
+                  <stop offset="58%" stopColor={weatherPalette.flareOuter} stopOpacity="0.34" />
+                  <stop offset="82%" stopColor={weatherPalette.ambientWave} stopOpacity="0.16" />
+                  <stop offset="100%" stopColor={weatherPalette.roadBottom} stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id="lwOrbHalo" cx="50%" cy="50%" r="50%">
+                  <stop offset="42%" stopColor={weatherPalette.flareOuter} stopOpacity="0.28" />
+                  <stop offset="100%" stopColor={weatherPalette.roadBottom} stopOpacity="0" />
                 </radialGradient>
               </defs>
 
-              {/* Ambient blue-silver glow underneath the left radial assembly */}
-              <ellipse cx={LCX} cy={LCY + 8} rx="400" ry="236" fill="url(#lwHalo)" pointerEvents="none" />
-
-              {/* Sleek translucent smoked-glass housing matching photo atmosphere */}
-              <rect
-                x="14"
-                y="6"
-                width="792"
-                height="468"
-                rx="32"
-                fill="rgba(18, 28, 48, 0.42)"
-                stroke="rgba(226, 232, 240, 0.28)"
-                strokeWidth="1.5"
+              {/* Fluid ambient elliptical aura blending directly into sky backdrop (no rectangle!) */}
+              <ellipse cx={LCX} cy={LCY} rx="406" ry="238" fill="url(#lwHalo)" pointerEvents="none" />
+              <ellipse
+                cx={LCX}
+                cy={LCY}
+                rx="392"
+                ry="236"
+                fill={weatherPalette.glassCore}
+                fillOpacity="0.16"
+                stroke={weatherPalette.glassStroke}
+                strokeOpacity="0.32"
+                strokeWidth="1.2"
+                pointerEvents="none"
               />
 
-              {/* Top-left mini icons inside left panel: Wi-Fi + GPS satellites */}
+              {/* Top-left floating indicators hugging the ellipse curve: Wi-Fi + GPS satellites */}
               <g onClick={onToggleWifi} className="cursor-pointer">
-                <foreignObject x="68" y="22" width="38" height="38">
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Wifi size={22} style={{ color: wifiOn ? theme.accent : '#52525b' }} />
+                <foreignObject x="46" y="18" width="38" height="38">
+                  <div className="w-full h-full flex items-center justify-center rounded-full hover:bg-white/10 transition-colors">
+                    <Wifi size={21} style={{ color: wifiOn ? theme.accent : '#64748b' }} />
                   </div>
                 </foreignObject>
               </g>
@@ -884,31 +1009,37 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                 pointerEvents="none"
               />
 
-              {/* 6 Interactive Wing Sectors */}
+              {/* 6 Interactive Wing Sectors (connectable to any user-chosen app) */}
               {wingMeta.map((w) => {
                 const d = leftWingPath(w.side, w.row);
                 const dividerY = w.row === 0 ? 193 : w.row === 1 ? 283 : 375;
+                const tooltip = w.linkedApp
+                  ? `${w.label} → ${w.linkedApp.name}`
+                  : w.label;
                 return (
                   <g
                     key={w.id}
-                    onClick={() => onOpenModal(w.id)}
+                    onClick={() => onWingClick(w.id)}
                     className="cursor-pointer group"
                   >
+                    <title>{tooltip}</title>
                     <path
                       d={d}
-                      fill="rgba(30, 41, 66, 0.56)"
-                      stroke="rgba(226,232,240,0.2)"
+                      fill={weatherPalette.glassCore}
+                      fillOpacity="0.24"
+                      stroke={weatherPalette.glassStroke}
+                      strokeOpacity="0.34"
                       strokeWidth="1.2"
-                      className="transition-colors duration-150 group-hover:fill-sky-300/[0.16]"
+                      className="transition-all duration-150 group-hover:fill-white/[0.16]"
                     />
                     <line
-                      x1={w.labelX - 52}
+                      x1={w.labelX - 50}
                       y1={dividerY}
-                      x2={w.labelX + 52}
+                      x2={w.labelX + 50}
                       y2={dividerY}
-                      stroke="#bae6fd"
+                      stroke={weatherPalette.glassStroke}
                       strokeOpacity="0.45"
-                      strokeWidth="1.5"
+                      strokeWidth="1.3"
                       pointerEvents="none"
                     />
                     <text
@@ -917,9 +1048,9 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                       textAnchor="middle"
                       fill="#f8fafc"
                       fontFamily="var(--font-display)"
-                      fontWeight="500"
-                      fontSize="22"
-                      letterSpacing="1.6"
+                      fontWeight="600"
+                      fontSize="21"
+                      letterSpacing="1.4"
                     >
                       {w.label}
                     </text>
@@ -933,9 +1064,9 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                 cy={LCY}
                 r={LR_MID + 7}
                 fill="none"
-                stroke="#bfdbfe"
-                strokeOpacity="0.48"
-                strokeWidth="2.2"
+                stroke={weatherPalette.glassStroke}
+                strokeOpacity="0.52"
+                strokeWidth="2.1"
                 strokeDasharray="2 7"
                 pointerEvents="none"
               />
@@ -945,27 +1076,28 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                 r={LR_MID}
                 fill="url(#lwMid)"
                 stroke="url(#lwChromeRing)"
-                strokeWidth="6"
+                strokeWidth="5.5"
               />
               <circle
                 cx={LCX}
                 cy={LCY}
                 r={LR_MID - 8}
                 fill="none"
-                stroke="rgba(255,255,255,0.18)"
+                stroke="rgba(255,255,255,0.22)"
                 strokeWidth="1"
                 pointerEvents="none"
               />
 
-              {/* Inner Icons on Middle Ring */}
+              {/* Inner Icons on Middle Ring (launch linked app or module) */}
               {wingMeta.map((w) => (
                 <g
                   key={`ico-${w.id}`}
-                  onClick={() => onOpenModal(w.id)}
+                  onClick={() => onWingClick(w.id)}
                   className="cursor-pointer"
                 >
-                  <foreignObject x={w.iconX - 20} y={w.iconY - 20} width="40" height="40">
-                    <div className="w-full h-full flex items-center justify-center hover:scale-110 transition-transform">
+                  <title>{w.linkedApp ? `${w.label} → ${w.linkedApp.name}` : w.label}</title>
+                  <foreignObject x={w.iconX - 22} y={w.iconY - 22} width="44" height="44">
+                    <div className="w-full h-full rounded-full flex items-center justify-center hover:bg-white/15 hover:scale-110 transition-all">
                       {renderWingIcon(w.id)}
                     </div>
                   </foreignObject>
@@ -1021,7 +1153,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                   fontWeight="600"
                   fontSize="12.5"
                 >
-                  {rightDialMode === 'radio'
+                  {isRadioView && !hasLiveSession
                     ? `${radioFreq.toFixed(1)} FM`
                     : shortTitle}
                 </text>
@@ -1034,7 +1166,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                   fontWeight="500"
                   fontSize="11"
                 >
-                  {rightDialMode === 'radio' ? shortStation : shortArtist}
+                  {isRadioView && !hasLiveSession ? shortTitle : shortSubtitle}
                 </text>
               </g>
               <g onClick={onNextMedia} className="cursor-pointer">
@@ -1215,12 +1347,12 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                     : 'Tap to cycle navigation alert symbol'
                 }
                 className={`relative cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl ${
-                  telemetry.speedKmh > 1 ? 'car-float' : 'car-idle'
+                  isCarMoving ? 'car-float' : 'car-idle'
                 }`}
                 style={{ '--car-motion-speed': carMotionDuration } as React.CSSProperties}
               >
                 {/* Flowing motion wind-streaks flanking the moving car */}
-                {telemetry.speedKmh > 1 && (
+                {isCarMoving && (
                   <div className="pointer-events-none absolute inset-x-[-24px] inset-y-0 overflow-visible" aria-hidden="true">
                     <span
                       className="road-streak absolute left-1 top-2 w-[2px] h-10 rounded-full bg-gradient-to-b from-transparent via-sky-200/80 to-transparent"
@@ -1306,7 +1438,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                     rx="2"
                     fill="#ef4444"
                     fillOpacity={weatherPalette.wetRoad ? '0.68' : '0.5'}
-                    className={telemetry.speedKmh > 1 ? 'taillight-pulse' : ''}
+                    className={isCarMoving ? 'taillight-pulse' : ''}
                   />
                   <rect
                     x="125"
@@ -1316,14 +1448,14 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                     rx="2"
                     fill="#ef4444"
                     fillOpacity={weatherPalette.wetRoad ? '0.68' : '0.5'}
-                    className={telemetry.speedKmh > 1 ? 'taillight-pulse' : ''}
+                    className={isCarMoving ? 'taillight-pulse' : ''}
                   />
                 </svg>
               </button>
 
-              {navAlert.active && (
-                <p className="text-[10px] text-zinc-300/90 mt-0.5 whitespace-nowrap">
-                  {navAlert.sourceApp}
+              {(navAlert.active || navAppActive) && (
+                <p className="text-[10px] font-medium text-sky-100/90 mt-0.5 whitespace-nowrap drop-shadow">
+                  {navAlert.sourceApp || (isEs ? 'Navegación activa' : 'Navigation active')}
                 </p>
               )}
             </div>
@@ -1335,33 +1467,33 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
               <svg viewBox="0 0 360 360" className="w-full h-full drop-shadow-[0_18px_42px_rgba(0,0,0,0.85)]">
                 <defs>
                   <linearGradient id="metalRingR" x1="12%" y1="6%" x2="88%" y2="94%">
-                    <stop offset="0%" stopColor="#f8fafc" />
-                    <stop offset="22%" stopColor="#7a869a" />
-                    <stop offset="48%" stopColor="#ffffff" />
-                    <stop offset="76%" stopColor="#525e73" />
-                    <stop offset="100%" stopColor="#d8e0ec" />
+                    <stop offset="0%" stopColor="#f8fafc" stopOpacity="0.95" />
+                    <stop offset="24%" stopColor={weatherPalette.glassStroke} />
+                    <stop offset="48%" stopColor="#ffffff" stopOpacity="0.92" />
+                    <stop offset="76%" stopColor={weatherPalette.flareOuter} stopOpacity="0.65" />
+                    <stop offset="100%" stopColor={weatherPalette.railHighlight} stopOpacity="0.9" />
                   </linearGradient>
                   <radialGradient id="haloR" cx="50%" cy="50%" r="50%">
-                    <stop offset="76%" stopColor="#60a5fa" stopOpacity="0.42" />
-                    <stop offset="90%" stopColor="#818cf8" stopOpacity="0.2" />
-                    <stop offset="100%" stopColor="#1e3a8a" stopOpacity="0" />
+                    <stop offset="74%" stopColor={weatherPalette.flareOuter} stopOpacity="0.38" />
+                    <stop offset="88%" stopColor={weatherPalette.ambientWave} stopOpacity="0.18" />
+                    <stop offset="100%" stopColor={weatherPalette.roadBottom} stopOpacity="0" />
                   </radialGradient>
                   <radialGradient id="dialFaceR" cx="50%" cy="46%" r="56%">
-                    <stop offset="0%" stopColor="#4f5c73" />
-                    <stop offset="62%" stopColor="#2e384d" />
-                    <stop offset="100%" stopColor="#181f2e" />
+                    <stop offset="0%" stopColor={weatherPalette.glassCore} />
+                    <stop offset="64%" stopColor={weatherPalette.glassEdge} />
+                    <stop offset="100%" stopColor={weatherPalette.roadBottom} stopOpacity="0.68" />
                   </radialGradient>
                   <radialGradient id="coreCapR" cx="50%" cy="38%" r="64%">
-                    <stop offset="0%" stopColor="#76859f" />
-                    <stop offset="52%" stopColor="#465268" />
-                    <stop offset="100%" stopColor="#242d3f" />
+                    <stop offset="0%" stopColor={weatherPalette.glassCore} />
+                    <stop offset="56%" stopColor={weatherPalette.glassEdge} />
+                    <stop offset="100%" stopColor={weatherPalette.roadBottom} stopOpacity="0.72" />
                   </radialGradient>
                 </defs>
 
-                {/* Soft blue-violet outer ambient halo matching photo */}
+                {/* Soft weather-blended ambient halo */}
                 <circle cx="180" cy="180" r="179" fill="url(#haloR)" />
-                <circle cx="180" cy="180" r="164" fill="none" stroke="#dbeafe" strokeOpacity="0.62" strokeWidth="2.4" strokeDasharray="2 6.5" />
-                <circle cx="180" cy="180" r="150" fill="url(#dialFaceR)" stroke="url(#metalRingR)" strokeWidth="14" />
+                <circle cx="180" cy="180" r="164" fill="none" stroke={weatherPalette.glassStroke} strokeOpacity="0.58" strokeWidth="2.2" strokeDasharray="2 6.5" />
+                <circle cx="180" cy="180" r="150" fill="url(#dialFaceR)" stroke="url(#metalRingR)" strokeWidth="13" />
                 {/* Concentric machined metallic grooves */}
                 <circle cx="180" cy="180" r="141" fill="none" stroke="rgba(15,23,42,0.5)" strokeWidth="2" />
                 <circle cx="180" cy="180" r="127" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="24" />
@@ -1398,102 +1530,167 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                   );
                 })}
 
-                {rightDialMode === 'media' && (
+                {!isRadioView && (
                   <circle
                     cx="180"
                     cy="180"
                     r={mdR}
                     fill="none"
-                    stroke={theme.accent}
-                    strokeWidth="6"
+                    stroke={sourceStyle.dot}
+                    strokeWidth="4.5"
+                    strokeOpacity="0.88"
                     strokeLinecap="round"
                     strokeDasharray={`${mediaProgressArc} ${mdCirc}`}
                     transform="rotate(-90 180 180)"
                     className="transition-all duration-300"
                   />
                 )}
-                {rightDialMode === 'radio' && radioActive && (
+                {isRadioView && nowPlayingActive && (
                   <circle
                     cx="180"
                     cy="180"
                     r={mdR}
                     fill="none"
-                    stroke={theme.accent}
-                    strokeWidth="5"
-                    strokeOpacity="0.8"
-                    strokeDasharray="12 6"
+                    stroke={sourceStyle.dot}
+                    strokeWidth="4"
+                    strokeOpacity="0.82"
+                    strokeDasharray="10 6"
                   />
                 )}
 
-                <circle cx="180" cy="180" r="88" fill="url(#coreCapR)" stroke="url(#metalRingR)" strokeWidth="5" />
+                <circle cx="180" cy="180" r="108" fill="url(#coreCapR)" stroke="url(#metalRingR)" strokeWidth="4" />
               </svg>
 
-              {/* Previous (|<) */}
-              <button
-                type="button"
-                onClick={onPrevMedia}
-                title={rightDialMode === 'radio' ? (isEs ? 'Emisora anterior' : 'Previous station') : isEs ? 'Pista anterior' : 'Previous track'}
-                className="absolute left-[8%] top-1/2 -translate-y-1/2 min-w-[38px] min-h-[38px] sm:min-w-[44px] sm:min-h-[44px] rounded-full flex items-center justify-center text-zinc-100 hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
-              >
-                <SkipBack size={20} fill="currentColor" />
-              </button>
+              {/* Android Auto / CarPlay / TLink Now Playing Card inside the fluid glass sphere */}
+              <div className="absolute inset-[17%] flex flex-col items-center justify-center text-center">
+                {/* Active Source Name (Spotify / Deezer / Audible / USB / MI-RADIO / FM) */}
+                <button
+                  type="button"
+                  onClick={() => onOpenModal(isRadioView ? 'radio' : 'music')}
+                  title={isEs ? 'Abrir reproductor / sintonizador' : 'Open player / tuner'}
+                  className="flex items-center gap-1.5 text-[10px] sm:text-[10.5px] font-semibold tracking-wider uppercase text-sky-100/90 hover:text-white cursor-pointer mb-1.5 whitespace-nowrap"
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: sourceStyle.dot }}
+                  />
+                  <span className="max-w-[120px] truncate">{nowPlayingSource}</span>
+                </button>
 
-              {/* Next (>|) */}
-              <button
-                type="button"
-                onClick={onNextMedia}
-                title={rightDialMode === 'radio' ? (isEs ? 'Siguiente emisora' : 'Next station') : isEs ? 'Siguiente pista' : 'Next track'}
-                className="absolute right-[8%] top-1/2 -translate-y-1/2 min-w-[38px] min-h-[38px] sm:min-w-[44px] sm:min-h-[44px] rounded-full flex items-center justify-center text-zinc-100 hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
-              >
-                <SkipForward size={20} fill="currentColor" />
-              </button>
-
-              {/* Center Radio / Multimedia Readout */}
-              <button
-                type="button"
-                onClick={rightDialMode === 'radio' ? onToggleRadio : onTogglePlay}
-                className="absolute inset-x-[25%] top-[27%] bottom-[29%] flex flex-col items-center justify-center text-center cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-              >
-                {rightDialMode === 'radio' ? (
-                  <>
-                    <span className="font-sans font-normal text-3xl sm:text-[42px] leading-none text-white tabular-nums drop-shadow-[0_0_12px_rgba(219,234,254,0.4)]">
-                      {radioFreq.toFixed(1)}
-                    </span>
-                    <span className="text-[11px] sm:text-xs font-medium text-sky-100/90 tracking-widest mt-1">
-                      MHz
-                    </span>
-                    <span
-                      className="text-[11px] sm:text-xs font-medium mt-1 max-w-[122px] truncate"
-                      style={{ color: theme.accent }}
+                {/* Rounded-square Cover Artwork (CarPlay / TLink style) */}
+                <button
+                  type="button"
+                  onClick={() => onOpenModal(isRadioView ? 'radio' : 'music')}
+                  className="relative w-[54px] h-[54px] sm:w-[68px] sm:h-[68px] rounded-[14px] overflow-hidden border border-white/25 shadow-[0_10px_22px_rgba(0,0,0,0.65)] shrink-0 cursor-pointer transition-transform hover:scale-105 active:scale-95"
+                  aria-label={nowPlayingTitle}
+                >
+                  {hasLiveSession && liveMedia?.artBase64 ? (
+                    <img
+                      src={liveMedia.artBase64}
+                      alt={nowPlayingTitle}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div
+                      className={`w-full h-full bg-gradient-to-br ${sourceStyle.grad} flex flex-col items-center justify-center text-white relative`}
                     >
-                      {shortStation}
-                    </span>
-                    <span className="mt-1 text-white/75">
-                      {radioActive ? <Pause size={12} /> : <Play size={12} />}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="text-[11px] sm:text-[13px] font-bold text-zinc-50 leading-tight max-w-[122px] truncate">
-                      {shortTitle}
-                    </span>
-                    <span
-                      className="text-[10px] sm:text-[11px] font-medium mt-0.5 max-w-[118px] truncate"
-                      style={{ color: theme.accent }}
-                    >
-                      {shortArtist}
-                    </span>
-                    <span className="font-mono-tabular text-[10px] sm:text-[11px] text-zinc-300 mt-1">
-                      {formatDuration(trackProgressSec)} / {formatDuration(currentTrack.durationSec)}
-                    </span>
-                    <span className="mt-1 text-zinc-200">
-                      {isPlaying ? <Pause size={13} /> : <Play size={13} />}
-                    </span>
-                  </>
-                )}
-              </button>
+                      {sourceStyle.kind === 'radio' ? (
+                        <>
+                          <span className="font-mono-tabular text-[13px] sm:text-[15px] font-extrabold leading-none drop-shadow">
+                            {radioFreq.toFixed(1)}
+                          </span>
+                          <span className="text-[8px] font-bold tracking-widest text-amber-100 mt-0.5">
+                            MHz
+                          </span>
+                        </>
+                      ) : sourceStyle.kind === 'spotify' ? (
+                        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-orange-600 via-amber-400 to-yellow-200 shadow-[0_0_16px_rgba(251,191,36,0.65)] ring-2 ring-black/40" />
+                      ) : sourceStyle.kind === 'deezer' ? (
+                        <Disc3 size={30} strokeWidth={1.9} className={nowPlayingActive ? 'animate-spin' : ''} style={{ animationDuration: '5s' }} />
+                      ) : sourceStyle.kind === 'audible' ? (
+                        <BookOpen size={28} strokeWidth={1.9} />
+                      ) : sourceStyle.kind === 'usb' ? (
+                        <Usb size={28} strokeWidth={1.9} />
+                      ) : (
+                        <Music size={28} strokeWidth={1.9} />
+                      )}
+                    </div>
+                  )}
+                </button>
 
-              {/* Mode toggle button (Radio <-> Multimedia) — luminous frosted white-silver badge matching photo */}
+                {/* Bold Track / Station Title & Artist / Frequency */}
+                <span className="font-sans font-bold text-[15px] sm:text-[18px] leading-tight text-white mt-2 max-w-[168px] truncate drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]">
+                  {shortTitle}
+                </span>
+                <span className="text-[11px] sm:text-[12px] font-medium text-sky-100/80 max-w-[166px] truncate mt-0.5">
+                  {shortSubtitle}
+                </span>
+
+                {/* Sleek CarPlay / Android Auto Horizontal Progress Bar */}
+                <div className="w-[82%] max-w-[164px] mt-2">
+                  <div className="w-full h-[5px] rounded-full bg-white/25 overflow-hidden shadow-inner">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        isRadioView && nowPlayingActive ? 'animate-pulse' : ''
+                      }`}
+                      style={{
+                        width: `${Math.round(progressRatio * 100)}%`,
+                        backgroundColor: isRadioView ? sourceStyle.dot : '#ffffff',
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Bold CarPlay / TLink Transport Controls (◀◀  ▶/❚❚  ▶▶) */}
+                <div className="flex items-center justify-center gap-4 sm:gap-5 mt-2">
+                  <button
+                    type="button"
+                    onClick={onPrevMedia}
+                    title={
+                      isRadioView
+                        ? isEs
+                          ? 'Emisora anterior'
+                          : 'Previous station'
+                        : isEs
+                          ? 'Pista anterior'
+                          : 'Previous track'
+                    }
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-white hover:bg-white/15 active:scale-90 transition-all cursor-pointer"
+                  >
+                    <Rewind size={21} fill="currentColor" strokeWidth={1.6} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={isRadioView ? onToggleRadio : onTogglePlay}
+                    title={nowPlayingActive ? (isEs ? 'Pausar' : 'Pause') : isEs ? 'Reproducir' : 'Play'}
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-white hover:bg-white/15 active:scale-90 transition-all cursor-pointer"
+                  >
+                    {nowPlayingActive ? (
+                      <Pause size={24} fill="currentColor" strokeWidth={1.6} />
+                    ) : (
+                      <Play size={25} fill="currentColor" strokeWidth={1.6} className="translate-x-[1px]" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onNextMedia}
+                    title={
+                      isRadioView
+                        ? isEs
+                          ? 'Siguiente emisora'
+                          : 'Next station'
+                        : isEs
+                          ? 'Siguiente pista'
+                          : 'Next track'
+                    }
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-white hover:bg-white/15 active:scale-90 transition-all cursor-pointer"
+                  >
+                    <FastForward size={21} fill="currentColor" strokeWidth={1.6} />
+                  </button>
+                </div>
+              </div>
+
+              {/* External Satellite Sphere: Radio / Multimedia mode toggle matching the fluid ellipse style */}
               <button
                 type="button"
                 onClick={onToggleRightDialMode}
@@ -1506,9 +1703,66 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                       ? 'Cambiar a Radio FM'
                       : 'Switch to FM Radio'
                 }
-                className="radio-badge-glow absolute bottom-[12%] left-1/2 -translate-x-1/2 min-w-[42px] min-h-[34px] rounded-xl flex items-center justify-center text-slate-800 cursor-pointer active:scale-95 transition-transform"
+                aria-label={
+                  rightDialMode === 'radio'
+                    ? isEs
+                      ? 'Cambiar a Multimedia'
+                      : 'Switch to Multimedia'
+                    : isEs
+                      ? 'Cambiar a Radio FM'
+                      : 'Switch to FM Radio'
+                }
+                className="group absolute -bottom-3 -right-3 sm:-bottom-4 sm:-right-4 w-[62px] h-[62px] sm:w-[70px] sm:h-[70px] rounded-full flex flex-col items-center justify-center cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
               >
-                {rightDialMode === 'radio' ? <Radio size={18} strokeWidth={2.3} /> : <Music size={18} strokeWidth={2.3} />}
+                <svg
+                  viewBox="0 0 80 80"
+                  className="absolute inset-0 w-full h-full drop-shadow-[0_10px_22px_rgba(0,0,0,0.6)]"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <radialGradient id="modeOrbFill" cx="46%" cy="38%" r="60%">
+                      <stop offset="0%" stopColor={weatherPalette.glassCore} />
+                      <stop offset="68%" stopColor={weatherPalette.glassEdge} />
+                      <stop offset="100%" stopColor={weatherPalette.roadBottom} stopOpacity="0.72" />
+                    </radialGradient>
+                    <linearGradient id="modeOrbRing" x1="12%" y1="8%" x2="88%" y2="92%">
+                      <stop offset="0%" stopColor="#f8fafc" stopOpacity="0.95" />
+                      <stop offset="45%" stopColor={weatherPalette.glassStroke} />
+                      <stop offset="100%" stopColor={weatherPalette.flareOuter} stopOpacity="0.7" />
+                    </linearGradient>
+                  </defs>
+                  <circle
+                    cx="40"
+                    cy="40"
+                    r="37"
+                    fill="none"
+                    stroke={weatherPalette.glassStroke}
+                    strokeOpacity="0.48"
+                    strokeWidth="1.6"
+                    strokeDasharray="2 5"
+                  />
+                  <circle
+                    cx="40"
+                    cy="40"
+                    r="32"
+                    fill="url(#modeOrbFill)"
+                    stroke="url(#modeOrbRing)"
+                    strokeWidth="3.2"
+                  />
+                </svg>
+                <span className="relative z-10 text-white group-hover:scale-110 transition-transform">
+                  {rightDialMode === 'radio' ? (
+                    <Radio size={20} strokeWidth={2.2} />
+                  ) : (
+                    <Music size={20} strokeWidth={2.2} />
+                  )}
+                </span>
+                <span
+                  className="relative z-10 text-[8.5px] font-bold tracking-wider uppercase mt-0.5 leading-none"
+                  style={{ color: theme.accent }}
+                >
+                  {rightDialMode === 'radio' ? 'FM' : 'MEDIA'}
+                </span>
               </button>
             </div>
           </div>

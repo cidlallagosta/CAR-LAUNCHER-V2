@@ -25,12 +25,15 @@ import {
   ActiveModal,
   CarAppItem,
   LauncherSettings,
+  LiveMediaState,
   LiveWeatherInfo,
   NavAlertState,
   NavAlertType,
   RadioStation,
   RightDialMode,
   VehicleTelemetry,
+  WingId,
+  WingSlotConfig,
 } from './types/launcher';
 import { carAudio } from './utils/audioEngine';
 import {
@@ -42,6 +45,7 @@ import {
 
 const STORAGE_SETTINGS_KEY = 'agama_launcher_settings_v1';
 const STORAGE_APPS_KEY = 'agama_launcher_apps_v1';
+const STORAGE_WINGS_KEY = 'agama_launcher_wings_v1';
 
 const NAV_ALERT_SEQUENCE: NavAlertType[] = [
   'none',
@@ -77,6 +81,21 @@ export default function App() {
     }
   });
 
+  const [wings, setWings] = useState<WingSlotConfig[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_WINGS_KEY);
+      if (!saved) return DEFAULT_WINGS;
+      const parsed = JSON.parse(saved) as WingSlotConfig[];
+      if (!Array.isArray(parsed)) return DEFAULT_WINGS;
+      return DEFAULT_WINGS.map((def) => {
+        const match = parsed.find((item) => item.id === def.id);
+        return match ? { ...def, ...match } : def;
+      });
+    } catch {
+      return DEFAULT_WINGS;
+    }
+  });
+
   const [now, setNow] = useState<Date>(() => new Date());
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [rightDialMode, setRightDialMode] = useState<RightDialMode>('radio');
@@ -96,6 +115,8 @@ export default function App() {
   const [gpsSatellites, setGpsSatellites] = useState(12);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [simDriving, setSimDriving] = useState(false);
+  const [navAppActive, setNavAppActive] = useState(false);
+  const [liveMedia, setLiveMedia] = useState<LiveMediaState | null>(null);
   const [weatherInfo, setWeatherInfo] = useState<LiveWeatherInfo>(() =>
     getFallbackWeather(new Date())
   );
@@ -179,6 +200,14 @@ export default function App() {
     }
   }, [apps]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_WINGS_KEY, JSON.stringify(wings));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [wings]);
+
   // Live clock tick
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 1000);
@@ -198,6 +227,12 @@ export default function App() {
         const raw = bridge.getNavigationAlertJson();
         if (!raw) return;
         const parsed = JSON.parse(raw) as Partial<NavAlertState>;
+        const isNavOpen = Boolean(
+          parsed.active ||
+            (parsed.type && parsed.type !== 'none') ||
+            (parsed.sourceApp && parsed.sourceApp.trim().length > 0)
+        );
+        setNavAppActive(isNavOpen);
         if (parsed.type && NAV_ALERT_SEQUENCE.includes(parsed.type)) {
           setNavAlert({
             type: parsed.type,
@@ -210,6 +245,51 @@ export default function App() {
         // Ignore malformed bridge payloads
       }
     }, 1500);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Poll native active radio/media session (Spotify, Deezer, Audible, USB, MI-RADIO, FM) inside Android APK
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const bridge = (
+        window as unknown as {
+          AndroidBridge?: { getMediaStateJson?: () => string };
+        }
+      ).AndroidBridge;
+      if (!bridge?.getMediaStateJson) return;
+      try {
+        const raw = bridge.getMediaStateJson();
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as Partial<LiveMediaState>;
+        if (parsed.title || parsed.sourceName) {
+          const nextMedia: LiveMediaState = {
+            playing: Boolean(parsed.playing),
+            title: String(parsed.title || ''),
+            artist: String(parsed.artist || ''),
+            album: parsed.album ? String(parsed.album) : '',
+            sourceName: String(parsed.sourceName || ''),
+            packageName: parsed.packageName ? String(parsed.packageName) : '',
+            isRadio: Boolean(parsed.isRadio),
+            durationText: parsed.durationText ? String(parsed.durationText) : '',
+            positionMs: typeof parsed.positionMs === 'number' ? parsed.positionMs : 0,
+            durationMs: typeof parsed.durationMs === 'number' ? parsed.durationMs : 0,
+            artBase64:
+              parsed.artBase64 && String(parsed.artBase64).startsWith('data:image/')
+                ? String(parsed.artBase64)
+                : '',
+            permissionGranted: Boolean(parsed.permissionGranted),
+          };
+          setLiveMedia(nextMedia);
+          if (nextMedia.playing) {
+            setRightDialMode(nextMedia.isRadio ? 'radio' : 'media');
+          }
+        } else {
+          setLiveMedia(null);
+        }
+      } catch {
+        // Ignore malformed bridge payloads
+      }
+    }, 1000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -288,6 +368,37 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [simDriving, gpsCoords]);
 
+  // When a navigation app is open (without full simulation), keep subtle motion and cycle turn signs
+  useEffect(() => {
+    if (!navAppActive || simDriving) return;
+    const bridge = (
+      window as unknown as {
+        AndroidBridge?: { getNavigationAlertJson?: () => string };
+      }
+    ).AndroidBridge;
+    if (bridge?.getNavigationAlertJson) return;
+
+    const demoSteps: { type: NavAlertType; dist: number }[] = [
+      { type: 'right', dist: 160 },
+      { type: 'traffic_light', dist: 85 },
+      { type: 'left', dist: 210 },
+      { type: 'stop', dist: 45 },
+      { type: 'none', dist: 0 },
+    ];
+    let stepIdx = 0;
+    const id = window.setInterval(() => {
+      stepIdx = (stepIdx + 1) % demoSteps.length;
+      const next = demoSteps[stepIdx];
+      setNavAlert((prev) => ({
+        type: next.type,
+        distanceM: next.dist,
+        sourceApp: prev.sourceApp || 'Google Maps',
+        active: next.type !== 'none',
+      }));
+    }, 4500);
+    return () => window.clearInterval(id);
+  }, [navAppActive, simDriving]);
+
   // Close modals on Escape
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -313,6 +424,13 @@ export default function App() {
   };
 
   const handleTogglePlay = () => {
+    const bridge = (
+      window as unknown as { AndroidBridge?: { mediaPlayPause?: () => void } }
+    ).AndroidBridge;
+    if (liveMedia?.title && bridge?.mediaPlayPause) {
+      bridge.mediaPlayPause();
+      return;
+    }
     if (radioActive) {
       setRadioActive(false);
       carAudio.stop();
@@ -356,6 +474,13 @@ export default function App() {
   };
 
   const handleToggleRadio = () => {
+    const bridge = (
+      window as unknown as { AndroidBridge?: { mediaPlayPause?: () => void } }
+    ).AndroidBridge;
+    if (liveMedia?.isRadio && liveMedia.title && bridge?.mediaPlayPause) {
+      bridge.mediaPlayPause();
+      return;
+    }
     if (radioActive) {
       setRadioActive(false);
       carAudio.stop();
@@ -370,6 +495,13 @@ export default function App() {
 
   const handlePrevMedia = () => {
     carAudio.playClickBeep(520);
+    const bridge = (
+      window as unknown as { AndroidBridge?: { mediaPrev?: () => void } }
+    ).AndroidBridge;
+    if (liveMedia?.title && bridge?.mediaPrev) {
+      bridge.mediaPrev();
+      return;
+    }
     if (rightDialMode === 'radio') {
       const idx = RADIO_STATIONS.findIndex((s) => Math.abs(s.freq - radioFreq) < 0.15);
       const prevIdx =
@@ -384,6 +516,13 @@ export default function App() {
 
   const handleNextMedia = () => {
     carAudio.playClickBeep(560);
+    const bridge = (
+      window as unknown as { AndroidBridge?: { mediaNext?: () => void } }
+    ).AndroidBridge;
+    if (liveMedia?.title && bridge?.mediaNext) {
+      bridge.mediaNext();
+      return;
+    }
     if (rightDialMode === 'radio') {
       const idx = RADIO_STATIONS.findIndex((s) => Math.abs(s.freq - radioFreq) < 0.15);
       const nextIdx = idx === -1 ? 0 : (idx + 1) % RADIO_STATIONS.length;
@@ -413,6 +552,7 @@ export default function App() {
   };
 
   const handleSetNavAlert = (type: NavAlertType, sourceApp = 'Google Maps') => {
+    if (type !== 'none') setNavAppActive(true);
     setNavAlert({
       type,
       distanceM: type === 'stop' ? 45 : type === 'traffic_light' ? 95 : 150,
@@ -424,6 +564,12 @@ export default function App() {
   const handleToggleSimDriving = () => {
     carAudio.playClickBeep(640);
     setSimDriving((prev) => !prev);
+  };
+
+  const handleUpdateWing = (wingId: WingId, patch: Partial<WingSlotConfig>) => {
+    setWings((prev) =>
+      prev.map((w) => (w.id === wingId ? { ...w, ...patch } : w))
+    );
   };
 
   const handleCycleWeatherScene = () => {
@@ -462,6 +608,7 @@ export default function App() {
   const handleLaunchApp = (app: CarAppItem) => {
     carAudio.playClickBeep(700);
     if (app.category === 'navi') {
+      setNavAppActive(true);
       setNavAlert({
         type: 'right',
         distanceM: 180,
@@ -489,6 +636,22 @@ export default function App() {
       return;
     }
     window.location.href = app.deepLink;
+  };
+
+  const handleWingClick = (wingId: WingId) => {
+    carAudio.playClickBeep(580);
+    const slot = wings.find((w) => w.id === wingId);
+    if (slot?.assignedAppId) {
+      const targetApp = apps.find((a) => a.id === slot.assignedAppId);
+      if (targetApp) {
+        handleLaunchApp(targetApp);
+        return;
+      }
+    }
+    if (wingId === 'navi') {
+      setNavAppActive(true);
+    }
+    setActiveModal(wingId);
   };
 
   const handleAddApp = (name: string, packageName: string) => {
@@ -550,6 +713,9 @@ export default function App() {
         now={now}
         theme={theme}
         settings={settings}
+        wings={wings}
+        apps={apps}
+        onWingClick={handleWingClick}
         onOpenModal={(m) => {
           carAudio.playClickBeep(580);
           setActiveModal(m);
@@ -566,6 +732,7 @@ export default function App() {
         onToggleRadio={handleToggleRadio}
         radioStationName={activeStation ? activeStation.name : 'FM Estéreo'}
         radioFreq={radioFreq}
+        liveMedia={liveMedia}
         telemetry={telemetry}
         gpsSatellites={gpsSatellites}
         wifiOn={wifiOn}
@@ -579,6 +746,7 @@ export default function App() {
         onCycleWeatherScene={handleCycleWeatherScene}
         simDriving={simDriving}
         onToggleSimDriving={handleToggleSimDriving}
+        navAppActive={navAppActive}
         navAlert={navAlert}
         onCycleNavAlert={handleCycleNavAlert}
         onAdjustVolume={handleAdjustVolume}
@@ -706,7 +874,9 @@ export default function App() {
                   initialTab={activeModal === 'apk' ? 'apk' : 'settings'}
                   theme={theme}
                   settings={settings}
-                  wings={DEFAULT_WINGS}
+                  wings={wings}
+                  apps={apps}
+                  onUpdateWing={handleUpdateWing}
                   onUpdateSettings={updateSettings}
                   isInstallablePwa={isInstallable}
                   onInstallPwa={install}

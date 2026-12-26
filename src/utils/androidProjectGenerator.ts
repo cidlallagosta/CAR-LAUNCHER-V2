@@ -58,8 +58,8 @@ function buildOfflineApkHtml(
     --fg-muted: #cbd5e1;
     --panel: rgba(15,23,42,0.82);
     --panel-border: rgba(255,255,255,0.18);
-    --dial-fill: #263145;
-    --dial-core: #32405a;
+    --dial-fill: rgba(38,49,69,0.56);
+    --dial-core: rgba(50,64,90,0.62);
     --dial-ring: #e2e8f0;
     --btn-bg: rgba(15,23,42,0.86);
     --btn-fg: #f8fafc;
@@ -75,8 +75,8 @@ function buildOfflineApkHtml(
     --fg-muted: #334155;
     --panel: rgba(255,255,255,0.92);
     --panel-border: rgba(15,23,42,0.22);
-    --dial-fill: #f8fafc;
-    --dial-core: #e2e8f0;
+    --dial-fill: rgba(248,250,252,0.72);
+    --dial-core: rgba(226,232,240,0.78);
     --dial-ring: #0f172a;
     --btn-bg: rgba(255,255,255,0.94);
     --btn-fg: #0f172a;
@@ -109,10 +109,11 @@ function buildOfflineApkHtml(
   }
   .road { position: absolute; left: 0; right: 0; bottom: 0; height: 56%; width: 100%; pointer-events: none; }
   @keyframes roadScroll { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -44; } }
-  .road-dash { animation: roadScroll 0.85s linear infinite; }
+  .road-dash { animation: roadScroll 0.85s linear infinite; animation-play-state: paused; }
+  body.nav-moving .road-dash, body.nav-moving .car-bob { animation-play-state: running; }
   body.sleeping .road-dash, body.sleeping .car-bob { animation-play-state: paused !important; }
-  @keyframes carBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-  .car-bob { animation: carBob 1.8s ease-in-out infinite; }
+  @keyframes carBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+  .car-bob { animation: carBob 1.2s ease-in-out infinite; animation-play-state: paused; }
   .sphere { position: relative; width: min(29vw, 52vh, 300px); aspect-ratio: 1; margin: 0 auto; z-index: 5; }
   .sphere svg { width: 100%; height: 100%; filter: drop-shadow(0 12px 26px rgba(0,0,0,0.55)); }
   .center { display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100%; padding: 4px 0; z-index: 5; min-height: 0; }
@@ -126,37 +127,69 @@ function buildOfflineApkHtml(
   .speed-hero-unit { font-size: 12px; font-weight: 800; color: var(--accent); letter-spacing: 1px; }
   .gps-status { font-size: 11px; color: var(--fg-muted); font-weight: 600; margin-top: 2px; }
   .alert-box {
-    min-height: 30px; padding: 3px 10px; display: flex; align-items: center; justify-content: center;
-    font-size: 12px; font-weight: 800; color: var(--accent);
+    min-height: 36px; padding: 4px 12px; display: none; align-items: center; justify-content: center;
+    gap: 6px; border-radius: 12px; font-size: 13px; font-weight: 800; color: #ffffff;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.38); border: 2px solid rgba(255,255,255,0.85);
+    margin-bottom: 6px;
   }
+  .alert-box.show { display: inline-flex; }
+  .alert-box.turn { background: #0f766e; }
+  .alert-box.stop { background: #dc2626; border-radius: 999px; letter-spacing: 0.8px; }
+  .alert-box.light { background: #1e293b; border-color: #facc15; color: #fde047; }
+  .mode-orb {
+    position: absolute; bottom: -10px; right: -10px; width: 60px; height: 60px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.72); background: radial-gradient(circle at 35% 30%, var(--dial-core), var(--dial-fill));
+    color: var(--fg); font-size: 10px; font-weight: 800; letter-spacing: 0.5px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.42); z-index: 8; backdrop-filter: blur(8px);
+  }
+  .mode-orb:active { transform: scale(0.94); }
   .right-mid {
-    position: absolute; inset: 22% 20%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; gap: 2px; overflow: hidden;
+    position: absolute; inset: 14% 15%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 3px; overflow: hidden;
   }
-  .media-art {
-    width: 44px; height: 44px; border-radius: 10px; object-fit: cover; border: 1px solid var(--panel-border);
-    display: none; margin-bottom: 2px;
+  .m-source {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800;
+    letter-spacing: 0.8px; text-transform: uppercase; color: var(--fg-muted); max-width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  .m-source-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .media-art-box {
+    width: 64px; height: 64px; border-radius: 14px; overflow: hidden; border: 1.5px solid rgba(255,255,255,0.28);
+    background: linear-gradient(135deg, #f59e0b, #ea580c 55%, #0f172a);
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 22px rgba(0,0,0,0.5);
+    margin: 2px 0; flex-shrink: 0;
+  }
+  .media-art { width: 100%; height: 100%; object-fit: cover; display: none; }
   .media-art.show { display: block; }
-  .m-title { font-size: 15px; font-weight: 800; color: var(--fg); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .media-art-fallback { font-size: 26px; font-weight: 800; color: #fff; }
+  .m-title { font-size: 16px; font-weight: 800; color: var(--fg); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .m-artist { font-size: 12px; font-weight: 600; color: var(--fg-muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .m-sub { font-size: 11px; font-weight: 700; color: var(--accent); }
+  .m-progress {
+    width: 80%; max-width: 158px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.26);
+    overflow: hidden; margin-top: 4px;
+  }
+  body.day .m-progress { background: rgba(15,23,42,0.2); }
+  .m-progress-fill { height: 100%; width: 16%; background: #ffffff; border-radius: 999px; transition: width 0.3s linear; }
+  body.day .m-progress-fill { background: #0f172a; }
+  .m-controls { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 5px; }
   .r-btn {
-    position: absolute; top: 50%; transform: translateY(-50%); width: 56px; height: 56px; border: none; border-radius: 50%;
-    background: var(--btn-bg); border: 1px solid var(--panel-border); color: var(--btn-fg);
-    font-size: 18px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    width: 38px; height: 38px; border: none; border-radius: 50%; background: transparent;
+    color: var(--fg); font-size: 18px; font-weight: 900; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
   }
-  .r-prev { left: -6px; } .r-next { right: -6px; }
+  .r-btn:active { transform: scale(0.9); background: rgba(255,255,255,0.16); }
   .r-play {
-    position: absolute; bottom: 8%; left: 50%; transform: translateX(-50%);
-    min-width: 72px; min-height: 44px; padding: 0 14px; border-radius: 22px;
-    border: none; background: var(--accent); color: #090a0d; font-size: 13px; font-weight: 800; cursor: pointer;
-    box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+    width: 42px; height: 42px; border-radius: 50%; border: none; background: transparent;
+    color: var(--fg); font-size: 23px; font-weight: 900; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
   }
+  .r-play:active { transform: scale(0.9); background: rgba(255,255,255,0.16); }
   .perm-chip {
-    position: absolute; top: 6%; left: 50%; transform: translateX(-50%); display: none;
+    position: absolute; top: 5%; left: 50%; transform: translateX(-50%); display: none;
     padding: 3px 9px; border-radius: 8px; border: 1px solid var(--panel-border);
     background: var(--btn-bg); color: var(--btn-fg); font-size: 10px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    z-index: 9;
   }
   .perm-chip.show { display: inline-block; }
   .mcu-dock {
@@ -281,19 +314,29 @@ function buildOfflineApkHtml(
     <div class="sphere">
       <svg viewBox="0 0 360 360">
         <circle cx="180" cy="180" r="164" fill="none" stroke="var(--dial-ring)" opacity="0.55" stroke-width="2.4" stroke-dasharray="2 6.5"/>
-        <circle cx="180" cy="180" r="150" fill="var(--dial-fill)" stroke="var(--dial-ring)" stroke-width="14"/>
-        <circle cx="180" cy="180" r="96" fill="var(--dial-core)" stroke="var(--dial-ring)" stroke-width="5"/>
+        <circle cx="180" cy="180" r="150" fill="var(--dial-fill)" stroke="var(--dial-ring)" stroke-width="13"/>
+        <circle cx="180" cy="180" r="114" fill="var(--dial-core)" stroke="var(--dial-ring)" stroke-width="4"/>
       </svg>
       <button class="perm-chip" id="media-perm-btn" onclick="openMediaPerm()">${isEs ? 'Activar info multimedia' : 'Enable media info'}</button>
-      <button class="r-btn r-prev" onclick="mediaPrev()" aria-label="Anterior">|&lt;</button>
-      <button class="r-btn r-next" onclick="mediaNext()" aria-label="Siguiente">&gt;|</button>
       <div class="right-mid" id="right-info">
-        <img id="media-art" class="media-art" alt="" />
+        <div class="m-source"><span class="m-source-dot" id="m-source-dot"></span><span id="m-source">${isEs ? 'Radio / Media' : 'Radio / Media'}</span></div>
+        <div class="media-art-box" id="media-art-box">
+          <img id="media-art" class="media-art" alt="" />
+          <span id="media-art-fallback" class="media-art-fallback">♪</span>
+        </div>
         <div class="m-title" id="m-title">${isEs ? 'Sin reproducción' : 'No media'}</div>
-        <div class="m-artist" id="m-artist">${isEs ? 'Pulsa Play o abre Radio' : 'Tap Play or open Radio'}</div>
-        <div class="m-sub" id="m-sub"></div>
+        <div class="m-artist" id="m-artist">${isEs ? 'Spotify · Deezer · Audible · USB · Radio' : 'Spotify · Deezer · Audible · USB · Radio'}</div>
+        <div class="m-progress"><div class="m-progress-fill" id="m-progress-fill"></div></div>
+        <div class="m-controls">
+          <button class="r-btn" onclick="mediaPrev()" aria-label="Anterior">◀◀</button>
+          <button class="r-play" onclick="mediaPlayPause()" id="m-play-btn" aria-label="Play/Pause">▶</button>
+          <button class="r-btn" onclick="mediaNext()" aria-label="Siguiente">▶▶</button>
+        </div>
       </div>
-      <button class="r-play" onclick="mediaPlayPause()" id="m-play-btn">▶</button>
+      <button class="mode-orb" onclick="launchMcu('miradio')" aria-label="Radio / Media">
+        <span style="font-size:16px">◉</span>
+        <span>FM</span>
+      </button>
     </div>
   </div>
 
@@ -403,26 +446,52 @@ function updateHud(){
     }
     if(window.AndroidBridge.getMediaStateJson){
       const m = JSON.parse(window.AndroidBridge.getMediaStateJson() || '{}');
+      const sourceEl = document.getElementById('m-source');
+      const dotEl = document.getElementById('m-source-dot');
       const titleEl = document.getElementById('m-title');
       const artistEl = document.getElementById('m-artist');
-      const subEl = document.getElementById('m-sub');
+      const progEl = document.getElementById('m-progress-fill');
       const playBtn = document.getElementById('m-play-btn');
       const artEl = document.getElementById('media-art');
+      const artFallback = document.getElementById('media-art-fallback');
+      const artBox = document.getElementById('media-art-box');
+      const srcName = String(m.sourceName || m.appName || (m.isRadio ? 'Radio FM' : 'Multimedia'));
+      const srcLow = srcName.toLowerCase();
+      let dotColor = '#38bdf8';
+      let bgGrad = 'linear-gradient(135deg,#0ea5e9,#1e3a8a 60%,#0f172a)';
+      if(m.isRadio || srcLow.indexOf('radio') !== -1 || srcLow.indexOf('fm') !== -1){
+        dotColor = '#fbbf24'; bgGrad = 'linear-gradient(135deg,#f59e0b,#ea580c 60%,#0f172a)';
+      } else if(srcLow.indexOf('spotify') !== -1){
+        dotColor = '#1db954'; bgGrad = 'linear-gradient(135deg,#1db954,#065f46 65%,#090a0d)';
+      } else if(srcLow.indexOf('deezer') !== -1){
+        dotColor = '#a855f7'; bgGrad = 'linear-gradient(135deg,#c026d3,#6d28d9 60%,#0f172a)';
+      } else if(srcLow.indexOf('audible') !== -1){
+        dotColor = '#f97316'; bgGrad = 'linear-gradient(135deg,#fb923c,#9a3412 65%,#1c1917)';
+      }
+      sourceEl.textContent = srcName;
+      dotEl.style.background = dotColor;
+      artBox.style.background = bgGrad;
       if(m.title){
         titleEl.textContent = String(m.title);
-        artistEl.textContent = String(m.artist || m.appName || '');
-        subEl.textContent = m.durationText ? String(m.durationText) : '';
+        artistEl.textContent = String(m.artist || m.album || (m.isRadio ? '${isEs ? 'En directo' : 'Live'}' : srcName));
       } else {
         titleEl.textContent = ${isEs ? "'Sin reproducción'" : "'No media'"};
-        artistEl.textContent = ${isEs ? "'Pulsa Play o abre Radio'" : "'Tap Play or open Radio'"};
-        subEl.textContent = '';
+        artistEl.textContent = ${isEs ? "'Spotify · Deezer · Audible · USB · Radio'" : "'Spotify · Deezer · Audible · USB · Radio'"};
       }
+      const posMs = Number(m.positionMs) || 0;
+      const durMs = Number(m.durationMs) || 0;
+      let pct = m.isRadio ? (m.playing ? 100 : 25) : (durMs > 0 ? Math.max(4, Math.min(100, Math.round((posMs / durMs) * 100))) : (m.playing ? 36 : 12));
+      progEl.style.width = pct + '%';
+      progEl.style.background = m.isRadio ? dotColor : '';
       playBtn.textContent = m.playing ? '❚❚' : '▶';
-      if(m.artBase64 && String(m.artBase64).startsWith('data:image/jpeg;base64,')){
+      if(m.artBase64 && String(m.artBase64).startsWith('data:image/')){
         if(artEl.getAttribute('src') !== m.artBase64) artEl.setAttribute('src', m.artBase64);
         artEl.classList.add('show');
+        artFallback.style.display = 'none';
       } else {
         artEl.classList.remove('show');
+        artFallback.style.display = 'inline';
+        artFallback.textContent = m.isRadio ? 'FM' : '♪';
       }
     }
     if(window.AndroidBridge.getPendingUpdateJson){
@@ -439,11 +508,25 @@ function updateHud(){
     if(window.AndroidBridge.getNavigationAlertJson){
       const nav = JSON.parse(window.AndroidBridge.getNavigationAlertJson() || '{}');
       const box = document.getElementById('nav-alert');
-      if(nav.type === 'left') box.textContent = '↰ ' + (nav.distanceM ? nav.distanceM + ' m' : '${isEs ? 'Izquierda' : 'Left'}');
-      else if(nav.type === 'right') box.textContent = '↱ ' + (nav.distanceM ? nav.distanceM + ' m' : '${isEs ? 'Derecha' : 'Right'}');
-      else if(nav.type === 'stop') box.textContent = 'STOP ' + (nav.distanceM ? nav.distanceM + ' m' : '');
-      else if(nav.type === 'traffic_light') box.textContent = '🚦 ' + (nav.distanceM ? nav.distanceM + ' m' : '');
-      else box.textContent = '';
+      const kmhNow = window.AndroidBridge.getSpeedKmh ? (Number(window.AndroidBridge.getSpeedKmh()) || 0) : 0;
+      const isNavOpen = Boolean(nav.active || (nav.type && nav.type !== 'none') || nav.sourceApp);
+      document.body.classList.toggle('nav-moving', kmhNow >= 0.5 || isNavOpen);
+      box.className = 'alert-box';
+      if(nav.type === 'left'){
+        box.classList.add('show','turn');
+        box.textContent = '↰ ' + (nav.distanceM ? nav.distanceM + ' m · ' : '') + '${isEs ? 'Izquierda' : 'Left'}';
+      } else if(nav.type === 'right'){
+        box.classList.add('show','turn');
+        box.textContent = '↱ ' + (nav.distanceM ? nav.distanceM + ' m · ' : '') + '${isEs ? 'Derecha' : 'Right'}';
+      } else if(nav.type === 'stop'){
+        box.classList.add('show','stop');
+        box.textContent = 'STOP' + (nav.distanceM ? ' · ' + nav.distanceM + ' m' : '');
+      } else if(nav.type === 'traffic_light'){
+        box.classList.add('show','light');
+        box.textContent = '🚦 ' + (nav.distanceM ? nav.distanceM + ' m' : '${isEs ? 'Semáforo' : 'Signal'}');
+      } else {
+        box.textContent = '';
+      }
     }
   } catch(e){}
 }
@@ -1832,11 +1915,60 @@ class MediaNotificationListenerService : NotificationListenerService() {
         @Volatile
         private var navAlertTs: Long = 0L
 
+        @Volatile
+        private var fallbackMediaTitle: String = ""
+        @Volatile
+        private var fallbackMediaArtist: String = ""
+        @Volatile
+        private var fallbackMediaPkg: String = ""
+        @Volatile
+        private var fallbackMediaTs: Long = 0L
+
         private val NAV_PACKAGES = setOf(
             "com.google.android.apps.maps",
             "com.waze",
             "com.sygic.aura"
         )
+
+        private val KNOWN_AUDIO_PACKAGES = listOf(
+            "spotify",
+            "deezer",
+            "audible",
+            "miradio",
+            "radio",
+            "tunein",
+            "music",
+            "poweramp",
+            "vlc",
+            "jetaudio",
+            "usb"
+        )
+
+        private fun resolveFriendlySource(context: Context, pkg: String): Pair<String, Boolean> {
+            val low = pkg.lowercase()
+            return when {
+                low.contains("miradio") -> "MI-RADIO" to true
+                low.contains("xyauto.radio") || low.contains("syu.radio") ||
+                    low.contains("tw.radio") || low.contains("qf.radio") ||
+                    low.contains("fmradio") -> "Radio FM" to true
+                low.contains("tunein") -> "TuneIn Radio" to true
+                low.contains("spotify") -> "Spotify" to false
+                low.contains("deezer") -> "Deezer" to false
+                low.contains("audible") -> "Audible" to false
+                low.contains("youtube.music") -> "YT Music" to false
+                low.contains("usb") -> "USB Media" to false
+                low.contains("radio") -> appLabel(context, pkg, "Radio") to true
+                else -> appLabel(context, pkg, "Multimedia") to false
+            }
+        }
+
+        private fun appLabel(context: Context, pkg: String, fallback: String): String {
+            return runCatching {
+                val pm = context.packageManager
+                val info = pm.getApplicationInfo(pkg, 0)
+                pm.getApplicationLabel(info).toString().take(20)
+            }.getOrDefault(fallback)
+        }
 
         fun isPermissionGranted(context: Context): Boolean {
             val enabled = Settings.Secure.getString(
@@ -1852,33 +1984,58 @@ class MediaNotificationListenerService : NotificationListenerService() {
             result.put("title", "")
             result.put("artist", "")
             result.put("album", "")
+            result.put("sourceName", "")
+            result.put("isRadio", false)
+            result.put("positionMs", 0L)
+            result.put("durationMs", 0L)
             result.put("durationText", "")
             result.put("artBase64", "")
             result.put("permissionGranted", isPermissionGranted(context))
 
-            val controller = getActiveController(context) ?: return result.toString()
-            val metadata = controller.metadata
-            val playback = controller.playbackState
-            val isPlaying = playback?.state == PlaybackState.STATE_PLAYING
+            val controller = getActiveController(context)
+            if (controller != null) {
+                val metadata = controller.metadata
+                val playback = controller.playbackState
+                val isPlaying = playback?.state == PlaybackState.STATE_PLAYING
 
-            val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
-            val artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
-                ?: metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty()
-            val album = metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty()
-            val durationMs = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-            val positionMs = playback?.position ?: 0L
+                val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
+                val artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+                    ?: metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty()
+                val album = metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty()
+                val durationMs = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+                val positionMs = playback?.position ?: 0L
+                val pkgName = controller.packageName.orEmpty()
+                val (sourceName, isRadio) = resolveFriendlySource(context, pkgName)
 
-            val artBmp = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
-                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
-            val artBase64 = encodeThumbnailBase64(artBmp)
+                val artBmp = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                    ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                val artBase64 = encodeThumbnailBase64(artBmp)
 
-            result.put("playing", isPlaying)
-            result.put("title", title.take(80))
-            result.put("artist", artist.take(60))
-            result.put("album", album.take(60))
-            result.put("packageName", controller.packageName.orEmpty())
-            result.put("durationText", formatTimePair(positionMs, durationMs))
-            result.put("artBase64", artBase64)
+                result.put("playing", isPlaying)
+                result.put("title", title.take(80))
+                result.put("artist", artist.take(60))
+                result.put("album", album.take(60))
+                result.put("sourceName", sourceName)
+                result.put("isRadio", isRadio)
+                result.put("positionMs", positionMs.coerceAtLeast(0L))
+                result.put("durationMs", durationMs.coerceAtLeast(0L))
+                result.put("packageName", pkgName)
+                result.put("durationText", formatTimePair(positionMs, durationMs))
+                result.put("artBase64", artBase64)
+                return result.toString()
+            }
+
+            // Notification fallback for radio / USB head-unit apps without MediaSession
+            val freshFallback = (System.currentTimeMillis() - fallbackMediaTs) < 60_000L
+            if (freshFallback && fallbackMediaTitle.isNotBlank()) {
+                val (sourceName, isRadio) = resolveFriendlySource(context, fallbackMediaPkg)
+                result.put("playing", true)
+                result.put("title", fallbackMediaTitle.take(80))
+                result.put("artist", fallbackMediaArtist.take(60))
+                result.put("sourceName", sourceName)
+                result.put("isRadio", isRadio)
+                result.put("packageName", fallbackMediaPkg)
+            }
             return result.toString()
         }
 
@@ -1943,9 +2100,9 @@ class MediaNotificationListenerService : NotificationListenerService() {
         private fun encodeThumbnailBase64(bitmap: Bitmap?): String {
             if (bitmap == null) return ""
             return runCatching {
-                val scaled = Bitmap.createScaledBitmap(bitmap, 128, 128, true)
+                val scaled = Bitmap.createScaledBitmap(bitmap, 160, 160, true)
                 val out = ByteArrayOutputStream()
-                scaled.compress(Bitmap.CompressFormat.JPEG, 72, out)
+                scaled.compress(Bitmap.CompressFormat.JPEG, 80, out)
                 if (scaled != bitmap) scaled.recycle()
                 "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
             }.getOrDefault("")
@@ -1966,23 +2123,36 @@ class MediaNotificationListenerService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         val pkg = sbn?.packageName ?: return
-        if (!NAV_PACKAGES.contains(pkg)) return
         val extras = sbn.notification.extras ?: return
-        val text = (extras.getCharSequence("android.title")?.toString().orEmpty() + " " +
-            extras.getCharSequence("android.text")?.toString().orEmpty()).lowercase()
+        val rawTitle = extras.getCharSequence("android.title")?.toString().orEmpty().trim()
+        val rawText = extras.getCharSequence("android.text")?.toString().orEmpty().trim()
 
-        val detected = when {
-            text.contains("stop") || text.contains("alto") -> "stop"
-            text.contains("semáforo") || text.contains("semaforo") || text.contains("traffic light") -> "traffic_light"
-            text.contains("izquierda") || text.contains("left") -> "left"
-            text.contains("derecha") || text.contains("right") -> "right"
-            else -> return
+        if (NAV_PACKAGES.contains(pkg)) {
+            val text = (rawTitle + " " + rawText).lowercase()
+            val detected = when {
+                text.contains("stop") || text.contains("alto") -> "stop"
+                text.contains("semáforo") || text.contains("semaforo") || text.contains("traffic light") -> "traffic_light"
+                text.contains("izquierda") || text.contains("left") -> "left"
+                text.contains("derecha") || text.contains("right") -> "right"
+                else -> return
+            }
+            val dist = Regex("(\\\\d+)\\\\s*m\\\\b").find(text)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+            navAlertType = detected
+            navAlertDistanceM = dist
+            navAlertSource = pkg
+            navAlertTs = System.currentTimeMillis()
+            return
         }
-        val dist = Regex("(\\\\d+)\\\\s*m\\\\b").find(text)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
-        navAlertType = detected
-        navAlertDistanceM = dist
-        navAlertSource = pkg
-        navAlertTs = System.currentTimeMillis()
+
+        val lowPkg = pkg.lowercase()
+        val isAudioApp = KNOWN_AUDIO_PACKAGES.any { lowPkg.contains(it) } ||
+            sbn.notification.category == android.app.Notification.CATEGORY_TRANSPORT
+        if (isAudioApp && rawTitle.isNotBlank()) {
+            fallbackMediaTitle = rawTitle
+            fallbackMediaArtist = rawText
+            fallbackMediaPkg = pkg
+            fallbackMediaTs = System.currentTimeMillis()
+        }
     }
 }
 `

@@ -28,6 +28,9 @@ export interface WeatherScenePalette {
   showLightning: boolean;
   showHeadlights: boolean;
   wetRoad: boolean;
+  glassCore: string;
+  glassEdge: string;
+  glassStroke: string;
 }
 
 export const WEATHER_SCENE_ORDER: WeatherScene[] = [
@@ -88,6 +91,9 @@ export const WEATHER_PALETTES: Record<ResolvedWeatherScene, WeatherScenePalette>
     showLightning: false,
     showHeadlights: false,
     wetRoad: false,
+    glassCore: 'rgba(154, 52, 90, 0.34)',
+    glassEdge: 'rgba(38, 35, 56, 0.56)',
+    glassStroke: 'rgba(254, 215, 170, 0.58)',
   },
   sunny: {
     id: 'sunny',
@@ -118,6 +124,9 @@ export const WEATHER_PALETTES: Record<ResolvedWeatherScene, WeatherScenePalette>
     showLightning: false,
     showHeadlights: false,
     wetRoad: false,
+    glassCore: 'rgba(3, 105, 161, 0.32)',
+    glassEdge: 'rgba(12, 74, 110, 0.52)',
+    glassStroke: 'rgba(224, 242, 254, 0.62)',
   },
   sunset: {
     id: 'sunset',
@@ -148,6 +157,9 @@ export const WEATHER_PALETTES: Record<ResolvedWeatherScene, WeatherScenePalette>
     showLightning: false,
     showHeadlights: true,
     wetRoad: false,
+    glassCore: 'rgba(131, 24, 67, 0.36)',
+    glassEdge: 'rgba(31, 23, 42, 0.60)',
+    glassStroke: 'rgba(253, 186, 116, 0.56)',
   },
   night: {
     id: 'night',
@@ -178,6 +190,9 @@ export const WEATHER_PALETTES: Record<ResolvedWeatherScene, WeatherScenePalette>
     showLightning: false,
     showHeadlights: true,
     wetRoad: false,
+    glassCore: 'rgba(30, 58, 138, 0.34)',
+    glassEdge: 'rgba(15, 23, 42, 0.56)',
+    glassStroke: 'rgba(191, 219, 254, 0.58)',
   },
   starry: {
     id: 'starry',
@@ -208,6 +223,9 @@ export const WEATHER_PALETTES: Record<ResolvedWeatherScene, WeatherScenePalette>
     showLightning: false,
     showHeadlights: true,
     wetRoad: false,
+    glassCore: 'rgba(49, 46, 129, 0.32)',
+    glassEdge: 'rgba(9, 14, 38, 0.58)',
+    glassStroke: 'rgba(199, 210, 254, 0.56)',
   },
   cloudy: {
     id: 'cloudy',
@@ -238,6 +256,9 @@ export const WEATHER_PALETTES: Record<ResolvedWeatherScene, WeatherScenePalette>
     showLightning: false,
     showHeadlights: false,
     wetRoad: false,
+    glassCore: 'rgba(71, 85, 105, 0.36)',
+    glassEdge: 'rgba(15, 23, 42, 0.56)',
+    glassStroke: 'rgba(226, 232, 240, 0.52)',
   },
   rain: {
     id: 'rain',
@@ -268,6 +289,9 @@ export const WEATHER_PALETTES: Record<ResolvedWeatherScene, WeatherScenePalette>
     showLightning: false,
     showHeadlights: true,
     wetRoad: true,
+    glassCore: 'rgba(30, 64, 175, 0.28)',
+    glassEdge: 'rgba(11, 17, 29, 0.56)',
+    glassStroke: 'rgba(186, 230, 253, 0.54)',
   },
   wind: {
     id: 'wind',
@@ -298,6 +322,9 @@ export const WEATHER_PALETTES: Record<ResolvedWeatherScene, WeatherScenePalette>
     showLightning: false,
     showHeadlights: false,
     wetRoad: false,
+    glassCore: 'rgba(19, 78, 74, 0.34)',
+    glassEdge: 'rgba(13, 22, 31, 0.56)',
+    glassStroke: 'rgba(153, 246, 228, 0.56)',
   },
   snow: {
     id: 'snow',
@@ -328,6 +355,9 @@ export const WEATHER_PALETTES: Record<ResolvedWeatherScene, WeatherScenePalette>
     showLightning: false,
     showHeadlights: true,
     wetRoad: true,
+    glassCore: 'rgba(100, 127, 158, 0.32)',
+    glassEdge: 'rgba(22, 34, 53, 0.54)',
+    glassStroke: 'rgba(241, 245, 249, 0.64)',
   },
   storm: {
     id: 'storm',
@@ -358,6 +388,9 @@ export const WEATHER_PALETTES: Record<ResolvedWeatherScene, WeatherScenePalette>
     showLightning: true,
     showHeadlights: true,
     wetRoad: true,
+    glassCore: 'rgba(49, 46, 129, 0.34)',
+    glassEdge: 'rgba(7, 9, 20, 0.60)',
+    glassStroke: 'rgba(196, 181, 253, 0.54)',
   },
 };
 

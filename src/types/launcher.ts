@@ -66,6 +66,7 @@ export interface WingSlotConfig {
   labelEs: string;
   labelEn: string;
   packageName: string;
+  assignedAppId?: string;
 }
 
 export interface CarAppItem {
@@ -96,6 +97,21 @@ export interface AudioTrack {
   durationSec: number;
   bpm: number;
   rootHz: number;
+}
+
+export interface LiveMediaState {
+  playing: boolean;
+  title: string;
+  artist: string;
+  album?: string;
+  sourceName: string;
+  packageName?: string;
+  isRadio?: boolean;
+  durationText?: string;
+  positionMs?: number;
+  durationMs?: number;
+  artBase64?: string;
+  permissionGranted?: boolean;
 }
 
 export interface LauncherSettings {

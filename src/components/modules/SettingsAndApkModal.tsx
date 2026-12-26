@@ -10,7 +10,13 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { THEME_PRESETS } from '../../data/presets';
-import { LauncherSettings, ThemePreset, WingSlotConfig } from '../../types/launcher';
+import {
+  CarAppItem,
+  LauncherSettings,
+  ThemePreset,
+  WingId,
+  WingSlotConfig,
+} from '../../types/launcher';
 import { generateAndroidStudioZip } from '../../utils/androidProjectGenerator';
 import { WEATHER_SCENE_LABELS, WEATHER_SCENE_ORDER } from '../../utils/weatherEngine';
 import { BugReportDialog } from './BugReportDialog';
@@ -20,6 +26,8 @@ interface SettingsAndApkModalProps {
   theme: ThemePreset;
   settings: LauncherSettings;
   wings: WingSlotConfig[];
+  apps: CarAppItem[];
+  onUpdateWing: (wingId: WingId, patch: Partial<WingSlotConfig>) => void;
   onUpdateSettings: (patch: Partial<LauncherSettings>) => void;
   isInstallablePwa: boolean;
   onInstallPwa: () => void;
@@ -30,6 +38,8 @@ export const SettingsAndApkModal: React.FC<SettingsAndApkModalProps> = ({
   theme,
   settings,
   wings,
+  apps,
+  onUpdateWing,
   onUpdateSettings,
   isInstallablePwa,
   onInstallPwa,
@@ -228,6 +238,69 @@ export const SettingsAndApkModal: React.FC<SettingsAndApkModalProps> = ({
                   );
                 })}
               </div>
+            </div>
+          </div>
+
+          {/* Left Sphere Connected Apps */}
+          <div className="rounded-2xl bg-zinc-950/90 border border-white/10 p-4 flex flex-col gap-3">
+            <div>
+              <h4 className="text-sm font-semibold text-zinc-100">
+                {isEs
+                  ? 'Botones de la esfera izquierda (Apps conectadas)'
+                  : 'Left sphere buttons (Connected apps)'}
+              </h4>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                {isEs
+                  ? 'Asigna la aplicación que se abrirá al pulsar cada sector o icono interior de la esfera.'
+                  : 'Assign which app opens when tapping each wing or inner sphere icon.'}
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {wings.map((w) => (
+                <div
+                  key={w.id}
+                  className="rounded-xl bg-zinc-900/75 border border-white/10 p-3 flex flex-col gap-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                      {w.id}
+                    </span>
+                    <input
+                      type="text"
+                      maxLength={10}
+                      value={isEs ? w.labelEs : w.labelEn}
+                      onChange={(e) =>
+                        onUpdateWing(
+                          w.id,
+                          isEs ? { labelEs: e.target.value } : { labelEn: e.target.value }
+                        )
+                      }
+                      aria-label={isEs ? `Etiqueta ${w.id}` : `Label ${w.id}`}
+                      className="w-28 min-h-[30px] px-2 rounded-lg bg-zinc-950 border border-white/15 text-xs font-semibold text-zinc-100 text-right focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <select
+                    value={w.assignedAppId ?? ''}
+                    onChange={(e) =>
+                      onUpdateWing(w.id, {
+                        assignedAppId: e.target.value || undefined,
+                        packageName:
+                          apps.find((a) => a.id === e.target.value)?.packageName || w.packageName,
+                      })
+                    }
+                    className="min-h-[38px] px-2.5 rounded-lg bg-zinc-950 border border-white/15 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+                  >
+                    <option value="">
+                      {isEs ? 'Panel integrado' : 'Built-in panel'}
+                    </option>
+                    {apps.map((app) => (
+                      <option key={app.id} value={app.id}>
+                        {app.name} ({app.packageName})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
             </div>
           </div>
 
