@@ -1,0 +1,85 @@
+name: AI Auto-Fix Car-Launcher
+
+on:
+  issues:
+    types: [opened, labeled]
+
+jobs:
+  autofix:
+    if: contains(github.event.issue.labels.*.name, 'auto-fix')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Generar parche con Gemini API
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python3 -c '
+          import os, json, urllib.request, urllib.error, glob, time
+
+          api_key = os.environ["GEMINI_API_KEY"].strip()
+          host = "generativelanguage." + "googleapis.com"
+          s = chr(47)
+
+          files_content = ""
+          for path in sorted(glob.glob("src/**/*.*", recursive=True)):
+              if path.endswith((".tsx", ".ts", ".js", ".jsx")):
+                  with open(path, "r") as f:
+                      content = f.read()
+                      if len(files_content) + len(content) < 60000:
+                          files_content += f"\n--- FILE: {path} ---\n{content}"
+
+          prompt = f"""Eres un desarrollador experto en React, TypeScript y Capacitor Android. Se ha reportado este error en Car-Launcher:
+          Título: {os.environ["ISSUE_TITLE"]}
+          Detalles: {os.environ["ISSUE_BODY"]}
+
+          Analiza el código y devuelve ÚNICAMENTE un JSON válido con el formato:
+          {{"archivos": [{{"ruta": "src/ruta/Archivo.tsx", "contenido": "código completo corregido"}}]}}
+          
+          Código actual:
+          {files_content}"""
+
+          modelos = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"]
+          res = None
+          for modelo in modelos:
+              try:
+                  url = f"https:{s}{s}{host}{s}v1beta{s}models{s}{modelo}:generateContent?key={api_key}"
+                  payload = json.dumps({"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}}).encode()
+                  req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+                  res = json.loads(urllib.request.urlopen(req).read().decode())
+                  break
+              except urllib.error.HTTPError:
+                  time.sleep(2)
+
+          if not res:
+              raise Exception("Límite de cuota alcanzado.")
+
+          fix_data = json.loads(res["candidates"][0]["content"]["parts"][0]["text"])
+          for item in fix_data["archivos"]:
+              os.makedirs(os.path.dirname(item["ruta"]), exist_ok=True)
+              with open(item["ruta"], "w") as f:
+                  f.write(item["contenido"])
+          '
+
+      - name: Crear Pull Request y Auto-Merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="fix/issue-${{ github.event.issue.number }}"
+          git config user.name "Gemini AutoFix Bot"
+          git config user.email "bot@https://github.com"
+          git checkout -b "$BRANCH"
+          git add .
+          git commit -m "fix: reparación automática para issue #${{ github.event.issue.number }}"
+          git push origin "$BRANCH"
+          gh pr create --title "Fix automático #${{ github.event.issue.number }}" --body "Parche generado por Gemini AI." --base main --head "$BRANCH"
+          gh pr merge "$BRANCH" --auto --squash
