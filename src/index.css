@@ -1,0 +1,325 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Barlow Condensed', sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --accent: #e08b2c;
+    --accent-glow: rgba(224, 139, 44, 0.42);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #090a0d;
+    color: #f4f4f5;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Carbon perforated dashboard texture matching AGAMA head-unit aesthetic */
+.agama-carbon-bg {
+  background-color: #0c0d11;
+  background-image:
+    radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.045) 0%, rgba(12, 13, 17, 0.88) 62%, #07080a 100%),
+    radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    radial-gradient(rgba(0, 0, 0, 0.65) 1px, transparent 1px);
+  background-size: 100% 100%, 6px 6px, 6px 6px;
+  background-position: 0 0, 0 0, 3px 3px;
+}
+
+.agama-carbon-light {
+  background-color: #16181f;
+  background-image:
+    radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.09) 0%, rgba(22, 24, 31, 0.92) 68%, #101217 100%),
+    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 100% 100%, 6px 6px;
+}
+
+/* Brushed metallic surface */
+.brushed-bezel {
+  background: linear-gradient(145deg, #2d3038 0%, #17191e 48%, #252830 100%);
+}
+
+/* Twin-sphere cockpit cosmic horizon background matching head-unit photo */
+.cockpit-bg {
+  background-color: #0e172a;
+  background-image:
+    radial-gradient(ellipse 34% 30% at 58.6% 58%, rgba(191, 219, 254, 0.72) 0%, rgba(59, 130, 246, 0.52) 32%, rgba(29, 78, 216, 0.28) 62%, transparent 86%),
+    radial-gradient(ellipse 68% 46% at 56% 54%, var(--horizon-glow, rgba(59, 130, 246, 0.55)) 0%, rgba(30, 64, 175, 0.34) 48%, transparent 80%),
+    radial-gradient(ellipse 46% 36% at 72% 10%, rgba(45, 212, 191, 0.22) 0%, rgba(15, 118, 110, 0.08) 52%, transparent 80%),
+    radial-gradient(ellipse 52% 44% at 14% 72%, rgba(129, 140, 248, 0.28) 0%, rgba(55, 65, 105, 0.22) 55%, transparent 82%),
+    radial-gradient(ellipse 46% 42% at 90% 74%, rgba(129, 140, 248, 0.26) 0%, rgba(51, 65, 95, 0.24) 55%, transparent 82%),
+    linear-gradient(180deg, #0b1426 0%, #101e3b 38%, #1a2d5a 58%, #222940 76%, #131929 100%);
+}
+
+.horizon-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.14) 0px,
+    rgba(255, 255, 255, 0.14) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.85) 55%, transparent 100%);
+}
+
+.radio-badge-glow {
+  background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 62%, #94a3b8 100%);
+  box-shadow: 0 0 18px rgba(219, 234, 254, 0.72), 0 4px 12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+@keyframes roadDashMove {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+.road-dash-moving {
+  animation: roadDashMove var(--road-speed, 0.8s) linear infinite;
+}
+
+@keyframes carGentleFloat {
+  0% {
+    transform: translate3d(0px, 0px, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(-1.4px, -2px, 0) rotate(-0.35deg);
+  }
+  50% {
+    transform: translate3d(0.6px, 0.5px, 0) rotate(0.15deg);
+  }
+  75% {
+    transform: translate3d(1.4px, -1.8px, 0) rotate(0.35deg);
+  }
+  100% {
+    transform: translate3d(0px, 0px, 0) rotate(0deg);
+  }
+}
+
+.car-float {
+  animation: carGentleFloat var(--car-motion-speed, 1.8s) ease-in-out infinite;
+}
+
+@keyframes carIdleHum {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-0.7px);
+  }
+}
+
+.car-idle {
+  animation: carIdleHum 2.6s ease-in-out infinite;
+}
+
+@keyframes roadStreakScroll {
+  0% {
+    transform: translateY(-10px) scaleY(0.5);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translateY(150px) scaleY(1.45);
+    opacity: 0;
+  }
+}
+
+.road-streak {
+  animation: roadStreakScroll var(--road-speed, 0.9s) linear infinite;
+}
+
+@keyframes taillightPulse {
+  0%, 100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.taillight-pulse {
+  animation: taillightPulse 1.6s ease-in-out infinite;
+}
+
+/* Weather backdrop animations */
+@keyframes starTwinkle {
+  0%, 100% {
+    opacity: 0.28;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+.star-twinkle {
+  animation: starTwinkle 3s ease-in-out infinite;
+}
+
+@keyframes shootingStar {
+  0%, 72% {
+    transform: translate3d(0, 0, 0) rotate(22deg);
+    opacity: 0;
+  }
+  76% {
+    opacity: 1;
+  }
+  84% {
+    transform: translate3d(380px, 155px, 0) rotate(22deg);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.shooting-star {
+  animation: shootingStar 9s ease-in infinite;
+}
+
+@keyframes cloudDrift {
+  0% {
+    transform: translateX(-8%);
+  }
+  50% {
+    transform: translateX(10%);
+  }
+  100% {
+    transform: translateX(-8%);
+  }
+}
+
+.cloud-drift-slow {
+  animation: cloudDrift 28s ease-in-out infinite;
+}
+
+.cloud-drift-fast {
+  animation: cloudDrift 19s ease-in-out infinite reverse;
+}
+
+@keyframes rainFall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(13deg);
+  }
+  100% {
+    transform: translate3d(-90px, 112vh, 0) rotate(13deg);
+  }
+}
+
+.rain-fall {
+  animation: rainFall 0.8s linear infinite;
+}
+
+@keyframes snowFall {
+  0% {
+    transform: translate3d(0, -6vh, 0);
+  }
+  50% {
+    transform: translate3d(28px, 52vh, 0);
+  }
+  100% {
+    transform: translate3d(-18px, 108vh, 0);
+  }
+}
+
+.snow-fall {
+  animation: snowFall 7s linear infinite;
+}
+
+@keyframes windGust {
+  0% {
+    transform: translate3d(-20px, 0, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.75;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(calc(100vw + 280px), 12px, 0);
+    opacity: 0;
+  }
+}
+
+.wind-gust {
+  animation: windGust 1.8s ease-in-out infinite;
+}
+
+@keyframes stormFlash {
+  0%, 84%, 89%, 93%, 100% {
+    opacity: 0;
+  }
+  85%, 90% {
+    opacity: 0.36;
+  }
+  87% {
+    opacity: 0.08;
+  }
+}
+
+.storm-flash {
+  animation: stormFlash 8.5s linear infinite;
+}
+
+@keyframes navAlertPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.96;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.nav-alert-pulse {
+  animation: navAlertPulse 1.4s ease-in-out infinite;
+}
+
+/* Custom subtle scrollbars for drawers */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

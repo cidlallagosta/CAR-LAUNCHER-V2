@@ -1,0 +1,6 @@
+{
+  "name": "Car Launcher",
+  "description": "Launcher automotriz para Android con velocímetro digital, esfera de radio/multimedia, alertas de navegación, diagnóstico OBD-II y exportador de proyecto APK nativo en Kotlin.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
