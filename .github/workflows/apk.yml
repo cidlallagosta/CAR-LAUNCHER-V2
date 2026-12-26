@@ -19,12 +19,12 @@ jobs:
           VITE_GITHUB_REPO_SLUG: ${{ github.repository }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm run build
 
       - name: Configurar Capacitor Android Launcher
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           npx cap init "CarLauncher" "com.cidlallagosta.carlauncher" --web-dir=dist
           npx cap add android
           # Configurar como Launcher HOME y pantalla horizontal en AndroidManifest
