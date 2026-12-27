@@ -700,11 +700,11 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
             className="relative w-full max-w-[1220px] px-10 sm:px-14 lg:px-16 py-5 sm:py-6 flex items-center justify-center transition-all duration-300"
             style={{
               borderRadius: '9999px',
-              background:
-                'linear-gradient(180deg, rgba(10, 18, 36, 0.88) 0%, rgba(6, 12, 24, 0.92) 55%, rgba(4, 9, 20, 0.95) 100%)',
+              background: 'rgba(12, 22, 38, 0.32)',
               border: `2px solid ${weatherPalette.isDarkSky ? weatherPalette.glassStroke : 'rgba(224, 242, 254, 0.92)'}`,
-              boxShadow: `0 0 0 4px rgba(15, 23, 42, 0.35), 0 0 0 6px rgba(125, 211, 252, 0.28), 0 0 38px ${weatherPalette.flareOuter}55, 0 22px 54px rgba(0, 0, 0, 0.72), inset 0 0 32px rgba(56, 189, 248, 0.14)`,
-              backdropFilter: 'blur(14px)',
+              boxShadow: `0 0 0 3px rgba(15, 23, 42, 0.18), 0 0 0 5px rgba(125, 211, 252, 0.28), 0 0 34px ${weatherPalette.flareOuter}4d, 0 18px 46px rgba(0, 0, 0, 0.42), inset 0 0 26px rgba(255, 255, 255, 0.08)`,
+              backdropFilter: 'blur(8px)',
+              WebkitBackdropFilter: 'blur(8px)',
             }}
           >
             {/* Pure CSS Grid 3-Column Layout: Left 3 Buttons | Center Speedometer + Controls + Status | Right 3 Buttons */}
@@ -745,8 +745,11 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
 
               {/* Columna Central: Top Status | Velocímetro limpio (sin botones superpuestos) | Controles Media/Vol | Barra OBD + Brillo + Ajustes */}
               <div className="flex flex-col items-center justify-center gap-1.5">
-                {/* Fila superior compacta: Wi-Fi, GPS, FM/MEDIA, Clima */}
-                <div className="flex items-center justify-center gap-2 sm:gap-3">
+                {/* Fila superior compacta integrada dentro de la cápsula: Hora, Wi-Fi, GPS, FM/MEDIA, Clima */}
+                <div className="flex items-center justify-center gap-2 sm:gap-2.5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)]">
+                  <span className="font-display font-bold text-lg sm:text-[21px] leading-none tracking-wide tabular-nums text-white pr-1 whitespace-nowrap">
+                    {timeStr}
+                  </span>
                   <button
                     type="button"
                     onClick={onToggleWifi}
@@ -809,7 +812,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                     viewBox="0 0 360 360"
                     className="w-full h-full drop-shadow-[0_14px_28px_rgba(0,0,0,0.88)]"
                     role="img"
-                    aria-label="Velocímetro, reloj y reproductor"
+                    aria-label="Velocímetro y reproductor"
                   >
                     <defs>
                       <linearGradient id="hudChromeRing" x1="12%" y1="6%" x2="88%" y2="94%">
@@ -914,20 +917,6 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                         strokeOpacity="0.92"
                       />
                     </g>
-
-                    {/* Reloj digital superior */}
-                    <text
-                      x="180"
-                      y="64"
-                      textAnchor="middle"
-                      fill="#f8fafc"
-                      fontFamily="var(--font-display)"
-                      fontWeight="700"
-                      fontSize="37"
-                      className="tabular-nums"
-                    >
-                      {timeStr}
-                    </text>
 
                     {/* Núcleo clickable del velocímetro */}
                     <g onClick={onToggleSimDriving} className="cursor-pointer">
