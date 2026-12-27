@@ -46,6 +46,16 @@ jobs:
           }
           EOF
           npx cap add android
+          # Aplicar icono personalizado de la app en todas las densidades Android
+          if [ -f "public/app-icon.png" ]; then
+            for dir in android/app/src/main/res/mipmap-*; do
+              if [ -d "$dir" ]; then
+                cp public/app-icon.png "$dir/ic_launcher.png"
+                cp public/app-icon.png "$dir/ic_launcher_round.png"
+                cp public/app-icon.png "$dir/ic_launcher_foreground.png"
+              fi
+            done
+          fi
           # Configurar como Launcher HOME y pantalla horizontal fija en AndroidManifest
           sed -i 's|<category android:name="android.intent.category.LAUNCHER" />|<category android:name="android.intent.category.LAUNCHER" /><category android:name="android.intent.category.HOME" /><category android:name="android.intent.category.DEFAULT" />|g' android/app/src/main/AndroidManifest.xml
           sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:screenOrientation="sensorLandscape"|g' android/app/src/main/AndroidManifest.xml
@@ -74,5 +84,4 @@ jobs:
           TAG="v1.0.${{ github.run_number }}"
           gh release create "$TAG" android/app/build/outputs/apk/debug/app-debug.apk \
             --title "CarLauncher $TAG" \
-            --notes "Compilación automática con firma persistente y UI adaptada a 1280x720 px."
-
+            --notes "Compilación automática con firma persistente, icono personalizado y UI adaptada a 1280x720 px."
