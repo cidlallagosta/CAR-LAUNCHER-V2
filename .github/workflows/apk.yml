@@ -36,6 +36,7 @@ jobs:
 
       - name: Configurar Capacitor Android Launcher
         run: |
+          rm -rf android capacitor.config.ts capacitor.config.json
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           npx cap init "CarLauncher" "com.cidlallagosta.carlauncher" --web-dir=dist
           npx cap add android
@@ -68,4 +69,3 @@ jobs:
           gh release create "$TAG" android/app/build/outputs/apk/debug/app-debug.apk \
             --title "CarLauncher $TAG" \
             --notes "Compilación automática con firma persistente y UI adaptada a 1280x720 px."
-
