@@ -46,9 +46,10 @@ jobs:
           }
           EOF
           npx cap add android
-          # Aplicar icono personalizado de la app en todas las densidades Android
+          # Aplicar icono personalizado de la app evitando duplicados con anydpi-v26
           if [ -f "public/app-icon.png" ]; then
-            for dir in android/app/src/main/res/mipmap-*; do
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            for dir in android/app/src/main/res/mipmap-*dpi; do
               if [ -d "$dir" ]; then
                 cp public/app-icon.png "$dir/ic_launcher.png"
                 cp public/app-icon.png "$dir/ic_launcher_round.png"
