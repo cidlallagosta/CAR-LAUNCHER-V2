@@ -694,39 +694,23 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
           />
         </svg>
 
-        {/* GRAND ENVELOPING HUD OUTER ELLIPSE (nearly full 1280px width with 24px side margins) */}
-        <div className="relative z-10 w-full flex-1 flex items-center justify-center px-4 sm:px-6 pt-2 pb-1 min-h-0">
+        {/* GRAND STADIUM / CAPSULE HUD CONTAINER (border-radius: 9999px — 100% WebView safe at 1280x720) */}
+        <div className="relative z-10 w-full flex-1 flex items-center justify-center px-4 sm:px-6 pt-3 pb-2 min-h-0">
           <div
-            className="relative w-full max-w-[1232px] h-full max-h-[496px] rounded-[50%] flex items-center justify-center px-10 sm:px-16 md:px-20 lg:px-28 py-4 sm:py-5 transition-all duration-300"
+            className="relative w-full max-w-[1220px] px-10 sm:px-14 lg:px-16 py-5 sm:py-6 flex items-center justify-center transition-all duration-300"
             style={{
+              borderRadius: '9999px',
               background:
-                'radial-gradient(ellipse 74% 72% at 50% 50%, rgba(8, 15, 29, 0.88) 0%, rgba(6, 12, 24, 0.91) 66%, rgba(4, 9, 20, 0.96) 100%)',
-              border: `3px solid ${weatherPalette.isDarkSky ? weatherPalette.glassStroke : 'rgba(224, 242, 254, 0.94)'}`,
-              boxShadow: `0 0 0 5px rgba(15, 23, 42, 0.38), 0 0 0 7px rgba(125, 211, 252, 0.34), 0 0 40px ${weatherPalette.flareOuter}66, 0 22px 56px rgba(0, 0, 0, 0.72), inset 0 0 38px rgba(56, 189, 248, 0.16)`,
+                'linear-gradient(180deg, rgba(10, 18, 36, 0.88) 0%, rgba(6, 12, 24, 0.92) 55%, rgba(4, 9, 20, 0.95) 100%)',
+              border: `2px solid ${weatherPalette.isDarkSky ? weatherPalette.glassStroke : 'rgba(224, 242, 254, 0.92)'}`,
+              boxShadow: `0 0 0 4px rgba(15, 23, 42, 0.35), 0 0 0 6px rgba(125, 211, 252, 0.28), 0 0 38px ${weatherPalette.flareOuter}55, 0 22px 54px rgba(0, 0, 0, 0.72), inset 0 0 32px rgba(56, 189, 248, 0.14)`,
               backdropFilter: 'blur(14px)',
             }}
           >
-            {/* Outer decorative precision dashed HUD ring hugging the grand enveloping ellipse */}
-            <div
-              className="pointer-events-none absolute inset-[-9px] rounded-[50%] border border-dashed opacity-60"
-              style={{ borderColor: weatherPalette.glassStroke }}
-              aria-hidden="true"
-            />
-            {/* Crisp inner highlight hairline ring */}
-            <div
-              className="pointer-events-none absolute inset-[6px] rounded-[50%] border border-white/22"
-              aria-hidden="true"
-            />
-            {/* Subtle lateral HUD guide arc inside the wide wings */}
-            <div
-              className="pointer-events-none hidden lg:block absolute inset-y-[18%] inset-x-[4.5%] rounded-[50%] border border-white/10"
-              aria-hidden="true"
-            />
-
-            {/* Balanced 3-Column Core: Left 3 Buttons | Center Column (Top icons + Speedometer + Bottom OBD/Settings) | Right 3 Buttons */}
-            <div className="relative z-10 w-full max-w-[820px] flex items-center justify-center gap-3.5 sm:gap-5 lg:gap-6 min-h-0">
-              {/* Left 3 Touch Buttons: RADIO, NAVI, MÚSICA (210–224px wide × 70–76px tall, 100% inside ellipse) */}
-              <div className="flex-1 max-w-[224px] min-w-0 flex flex-col items-end justify-center gap-2.5 sm:gap-3">
+            {/* Pure CSS Grid 3-Column Layout: Left 3 Buttons | Center Speedometer + Controls + Status | Right 3 Buttons */}
+            <div className="relative z-10 w-full grid grid-cols-[minmax(140px,236px)_auto_minmax(140px,236px)] items-center justify-center gap-4 sm:gap-6 lg:gap-8">
+              {/* Columna Izquierda: SOLO los 3 botones (RADIO, NAVI, MÚSICA) */}
+              <div className="w-full flex flex-col justify-center gap-3">
                 {leftWings.map((w) => {
                   const tooltip = w.linkedApp ? `${w.label} → ${w.linkedApp.name}` : w.label;
                   return (
@@ -735,7 +719,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                       type="button"
                       onClick={() => onWingClick(w.id)}
                       title={tooltip}
-                      className="group w-full h-[70px] sm:h-[74px] lg:h-[76px] px-3 sm:px-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all duration-150 active:scale-[0.95] hover:brightness-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                      className="group w-full h-[72px] px-3 sm:px-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all duration-150 active:scale-[0.95] hover:brightness-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
                       style={{
                         background:
                           'linear-gradient(180deg, rgba(22, 34, 58, 0.94) 0%, rgba(11, 19, 36, 0.97) 100%)',
@@ -759,25 +743,25 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                 })}
               </div>
 
-              {/* Center Column: Top HUD Indicators + Central Speedometer Sphere + Bottom OBD/TPMS & Controls */}
-              <div className="flex flex-col items-center justify-center gap-2 shrink-0">
-                {/* Top compact status row strictly above speedometer (clear of RADIO & TELÉFONO) */}
-                <div className="flex items-center justify-center gap-2 sm:gap-3 px-1">
+              {/* Columna Central: Top Status | Velocímetro limpio (sin botones superpuestos) | Controles Media/Vol | Barra OBD + Brillo + Ajustes */}
+              <div className="flex flex-col items-center justify-center gap-1.5">
+                {/* Fila superior compacta: Wi-Fi, GPS, FM/MEDIA, Clima */}
+                <div className="flex items-center justify-center gap-2 sm:gap-3">
                   <button
                     type="button"
                     onClick={onToggleWifi}
                     title={wifiOn ? 'Wi-Fi Activo' : 'Wi-Fi Apagado'}
-                    className="min-w-[32px] min-h-[30px] rounded-full flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
+                    className="w-8 h-7 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
                   >
-                    <Wifi size={18} style={{ color: wifiOn ? theme.accent : '#64748b' }} />
+                    <Wifi size={17} style={{ color: wifiOn ? theme.accent : '#64748b' }} />
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenModal('navi')}
                     title={`GPS ${gpsSatellites} sat`}
-                    className="min-h-[30px] px-1.5 rounded-full flex items-center gap-1 hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
+                    className="h-7 px-1.5 rounded-full flex items-center gap-1 hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
                   >
-                    <Satellite size={16} style={{ color: theme.accent }} />
+                    <Satellite size={15} style={{ color: theme.accent }} />
                     <span
                       className="font-display font-bold text-sm tabular-nums"
                       style={{ color: theme.accent }}
@@ -797,7 +781,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                           ? 'Modo Multimedia (pulsa para cambiar a Radio FM)'
                           : 'Media mode (tap for FM Radio)'
                     }
-                    className="min-h-[28px] px-2.5 rounded-full border border-white/22 bg-white/8 hover:bg-white/15 flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase text-sky-100 cursor-pointer transition-colors whitespace-nowrap"
+                    className="h-7 px-2.5 rounded-full border border-white/22 bg-white/8 hover:bg-white/15 flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase text-sky-100 cursor-pointer transition-colors whitespace-nowrap"
                   >
                     {isRadioView ? (
                       <Radio size={12} style={{ color: theme.accent }} />
@@ -810,20 +794,20 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                     type="button"
                     onClick={onCycleWeatherScene}
                     title={isEs ? `Clima: ${weatherLabel}` : `Weather: ${weatherLabel}`}
-                    className="min-h-[30px] px-1.5 rounded-full flex items-center gap-1 hover:bg-white/15 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                    className="h-7 px-1.5 rounded-full flex items-center gap-1 hover:bg-white/15 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
                   >
-                    {renderWeatherIcon(17)}
+                    {renderWeatherIcon(16)}
                     <span className="font-display font-bold text-sm tabular-nums text-white drop-shadow">
                       {weatherTempC >= 0 ? `+${weatherTempC}°` : `${weatherTempC}°`}
                     </span>
                   </button>
                 </div>
 
-                {/* Central Speedometer HUD Sphere (with arc gauge, needle, clock & active radio/media bar) */}
-                <div className="relative w-[224px] sm:w-[258px] lg:w-[280px] aspect-square shrink-0 flex items-center justify-center">
+                {/* Velocímetro SVG puro (CERO botones position:absolute encima de "98.5 FM") */}
+                <div className="w-[214px] sm:w-[238px] lg:w-[252px] aspect-square shrink-0 flex items-center justify-center">
                   <svg
                     viewBox="0 0 360 360"
-                    className="w-full h-full drop-shadow-[0_16px_34px_rgba(0,0,0,0.88)]"
+                    className="w-full h-full drop-shadow-[0_14px_28px_rgba(0,0,0,0.88)]"
                     role="img"
                     aria-label="Velocímetro, reloj y reproductor"
                   >
@@ -842,14 +826,13 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                       </radialGradient>
                     </defs>
 
-                    {/* Outer dotted ring & metallic chrome bezel */}
                     <circle
                       cx="180"
                       cy="180"
                       r="173"
                       fill="none"
                       stroke={weatherPalette.glassStroke}
-                      strokeOpacity="0.6"
+                      strokeOpacity="0.58"
                       strokeWidth="2.4"
                       strokeDasharray="2 7"
                     />
@@ -870,7 +853,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                       strokeWidth="12"
                     />
 
-                    {/* Sweeping Speedometer Background Arc + Active Accent Arc */}
+                    {/* Arco graduado de velocidad */}
                     <circle
                       cx="180"
                       cy="180"
@@ -895,7 +878,6 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                       className="transition-all duration-300"
                     />
 
-                    {/* Tick Marks along 240° speedometer arc */}
                     {Array.from({ length: 13 }).map((_, i) => {
                       const deg = 150 + i * 20;
                       const rad = (deg * Math.PI) / 180;
@@ -916,7 +898,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                       );
                     })}
 
-                    {/* Sweeping Needle */}
+                    {/* Aguja del velocímetro */}
                     <g
                       transform={`rotate(${needleAngleDeg} 180 180)`}
                       className="transition-transform duration-300"
@@ -933,21 +915,21 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                       />
                     </g>
 
-                    {/* Top digital clock */}
+                    {/* Reloj digital superior */}
                     <text
                       x="180"
-                      y="61"
+                      y="64"
                       textAnchor="middle"
                       fill="#f8fafc"
                       fontFamily="var(--font-display)"
                       fontWeight="700"
-                      fontSize="36"
+                      fontSize="37"
                       className="tabular-nums"
                     >
                       {timeStr}
                     </text>
 
-                    {/* Center clickable speedometer core */}
+                    {/* Núcleo clickable del velocímetro */}
                     <g onClick={onToggleSimDriving} className="cursor-pointer">
                       <circle cx="180" cy="180" r="96" fill="transparent" />
                       <text
@@ -957,7 +939,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                         fill="#e2e8f0"
                         fontFamily="var(--font-sans)"
                         fontWeight="700"
-                        fontSize="15.5"
+                        fontSize="16"
                         letterSpacing="1.8"
                       >
                         {unitShortText}
@@ -974,7 +956,6 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                       >
                         {speedValue}
                       </text>
-                      {/* Fuel bar */}
                       <rect x="122" y="222" width="116" height="7" rx="3.5" fill="#1e293b" />
                       <rect
                         x="122"
@@ -990,98 +971,100 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                         textAnchor="middle"
                         fill="#cbd5e1"
                         fontFamily="var(--font-mono)"
-                        fontSize="13"
+                        fontSize="13.5"
                         fontWeight="600"
                       >
                         {Math.round(telemetry.rpm)} RPM
                       </text>
                     </g>
 
-                    {/* Bottom integrated Radio / Media readout (clickable to open player) */}
+                    {/* Emisora / Pista activa bien legible, SIN ningún botón superpuesto */}
                     <g
                       onClick={() => onOpenModal(isRadioView ? 'radio' : 'music')}
                       className="cursor-pointer"
                     >
                       <text
                         x="180"
-                        y="292"
+                        y="286"
                         textAnchor="middle"
                         fill="#f8fafc"
                         fontFamily="var(--font-sans)"
                         fontWeight="700"
-                        fontSize="15"
+                        fontSize="15.5"
                       >
                         {shortTitle}
                       </text>
                       <text
                         x="180"
-                        y="312"
+                        y="309"
                         textAnchor="middle"
                         fill={theme.accent}
                         fontFamily="var(--font-sans)"
                         fontWeight="700"
-                        fontSize="12.5"
+                        fontSize="13.5"
                       >
                         {shortSubtitle}
                       </text>
                     </g>
                   </svg>
+                </div>
 
-                  {/* Crisp HTML touch targets for volume (- / +) and integrated media (◀ / ▶/❚❚ / ▶) */}
+                {/* Fila propia de controles multimedia y volumen (NUNCA pisa "98.5 FM") */}
+                <div className="flex items-center justify-center gap-2">
                   <button
                     type="button"
                     onClick={() => onAdjustVolume(-5)}
                     aria-label="Bajar volumen"
-                    className="absolute top-[10%] left-[21%] w-9 h-9 rounded-full flex items-center justify-center text-zinc-200 hover:bg-white/20 active:scale-90 transition-all cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-white/8 hover:bg-white/18 border border-white/15 flex items-center justify-center text-zinc-100 active:scale-90 transition-all cursor-pointer"
                   >
-                    <Minus size={18} strokeWidth={2.8} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onAdjustVolume(5)}
-                    aria-label="Subir volumen"
-                    className="absolute top-[10%] right-[21%] w-9 h-9 rounded-full flex items-center justify-center text-zinc-200 hover:bg-white/20 active:scale-90 transition-all cursor-pointer"
-                  >
-                    <Plus size={18} strokeWidth={2.8} />
+                    <Minus size={16} strokeWidth={2.6} />
                   </button>
                   <button
                     type="button"
                     onClick={onPrevMedia}
                     aria-label="Anterior"
-                    className="absolute bottom-[11%] left-[14%] w-9 h-9 rounded-full flex items-center justify-center text-zinc-100 hover:bg-white/20 active:scale-90 transition-all cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-white/8 hover:bg-white/18 border border-white/15 flex items-center justify-center text-zinc-100 active:scale-90 transition-all cursor-pointer"
                   >
-                    <ChevronLeft size={21} strokeWidth={2.8} />
+                    <ChevronLeft size={18} strokeWidth={2.6} />
                   </button>
                   <button
                     type="button"
                     onClick={isRadioView ? onToggleRadio : onTogglePlay}
                     aria-label={nowPlayingActive ? 'Pausar' : 'Reproducir'}
-                    className="absolute bottom-[3%] left-1/2 -translate-x-1/2 w-8 h-8 rounded-full flex items-center justify-center text-zinc-950 hover:brightness-110 active:scale-90 transition-all cursor-pointer shadow-lg"
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-950 hover:brightness-110 active:scale-90 transition-all cursor-pointer shadow-lg"
                     style={{ backgroundColor: theme.accent }}
                   >
                     {nowPlayingActive ? (
-                      <Pause size={15} fill="currentColor" strokeWidth={1.8} />
+                      <Pause size={16} fill="currentColor" strokeWidth={1.8} />
                     ) : (
-                      <Play size={15} fill="currentColor" strokeWidth={1.8} className="translate-x-[0.5px]" />
+                      <Play size={16} fill="currentColor" strokeWidth={1.8} className="translate-x-[0.5px]" />
                     )}
                   </button>
                   <button
                     type="button"
                     onClick={onNextMedia}
                     aria-label="Siguiente"
-                    className="absolute bottom-[11%] right-[14%] w-9 h-9 rounded-full flex items-center justify-center text-zinc-100 hover:bg-white/20 active:scale-90 transition-all cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-white/8 hover:bg-white/18 border border-white/15 flex items-center justify-center text-zinc-100 active:scale-90 transition-all cursor-pointer"
                   >
-                    <ChevronRight size={21} strokeWidth={2.8} />
+                    <ChevronRight size={18} strokeWidth={2.6} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onAdjustVolume(5)}
+                    aria-label="Subir volumen"
+                    className="w-8 h-8 rounded-full bg-white/8 hover:bg-white/18 border border-white/15 flex items-center justify-center text-zinc-100 active:scale-90 transition-all cursor-pointer"
+                  >
+                    <Plus size={16} strokeWidth={2.6} />
                   </button>
                 </div>
 
-                {/* Bottom compact row STRICTLY BELOW the central speedometer (zero overlap with MÚSICA / APPS) */}
-                <div className="flex items-center justify-center gap-2 sm:gap-3 px-1">
+                {/* Barra compacta inferior propia: OBD OK · TPMS OK + brillo + ajustes (lejos de MÚSICA y APPS) */}
+                <div className="flex items-center justify-center gap-2">
                   <button
                     type="button"
                     onClick={() => onOpenModal('obd')}
                     title="OBD-II y TPMS"
-                    className="min-h-[30px] px-2.5 rounded-full bg-white/6 border border-white/15 inline-flex items-center gap-1.5 text-[11.5px] font-bold hover:bg-white/15 cursor-pointer whitespace-nowrap"
+                    className="h-7 px-2.5 rounded-full bg-white/6 border border-white/15 inline-flex items-center gap-1.5 text-[11px] font-bold hover:bg-white/15 cursor-pointer whitespace-nowrap"
                     style={{ color: telemetry.engineOk && telemetry.tpmsOk ? theme.accent : '#ef4444' }}
                   >
                     <span>OBD {telemetry.engineOk ? 'OK' : '!'}</span>
@@ -1092,10 +1075,10 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                     type="button"
                     onClick={onCycleDimmer}
                     title={isEs ? 'Brillo Día / Noche' : 'Day / Night Dimmer'}
-                    className="min-w-[34px] min-h-[30px] rounded-full flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
+                    className="w-8 h-7 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
                   >
                     <Sun
-                      size={18}
+                      size={17}
                       style={{ color: settings.dimmerLevel > 0 ? '#94a3b8' : theme.accent }}
                     />
                   </button>
@@ -1103,15 +1086,15 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                     type="button"
                     onClick={() => onOpenModal('settings')}
                     title={isEs ? 'Ajustes' : 'Settings'}
-                    className="min-w-[34px] min-h-[30px] rounded-full flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
+                    className="w-8 h-7 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
                   >
-                    <Settings size={18} style={{ color: theme.accent }} />
+                    <Settings size={17} style={{ color: theme.accent }} />
                   </button>
                 </div>
               </div>
 
-              {/* Right 3 Touch Buttons: TELÉFONO, INTERNET, APPS (210–224px wide × 70–76px tall, 100% inside ellipse) */}
-              <div className="flex-1 max-w-[224px] min-w-0 flex flex-col items-start justify-center gap-2.5 sm:gap-3">
+              {/* Columna Derecha: SOLO los 3 botones (TELÉFONO, INTERNET, APPS) */}
+              <div className="w-full flex flex-col justify-center gap-3">
                 {rightWings.map((w) => {
                   const tooltip = w.linkedApp ? `${w.label} → ${w.linkedApp.name}` : w.label;
                   return (
@@ -1120,7 +1103,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                       type="button"
                       onClick={() => onWingClick(w.id)}
                       title={tooltip}
-                      className="group w-full h-[70px] sm:h-[74px] lg:h-[76px] px-3 sm:px-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all duration-150 active:scale-[0.95] hover:brightness-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                      className="group w-full h-[72px] px-3 sm:px-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all duration-150 active:scale-[0.95] hover:brightness-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
                       style={{
                         background:
                           'linear-gradient(180deg, rgba(22, 34, 58, 0.94) 0%, rgba(11, 19, 36, 0.97) 100%)',
