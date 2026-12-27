@@ -150,31 +150,32 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
         : weatherPalette.labelEn
       : WEATHER_SCENE_LABELS[weatherMode].en;
 
-  const renderWeatherIcon = (size = 18) => {
-    const cls = 'shrink-0';
+  const renderWeatherIcon = (size = 18, forceColor?: string) => {
+    const cls = forceColor ? 'shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]' : 'shrink-0';
+    const iconProps = forceColor ? { size, className: cls, color: forceColor, strokeWidth: 2.35 } : null;
     switch (weatherScene) {
       case 'sunrise':
-        return <Sunrise size={size} className={`${cls} text-amber-300`} />;
+        return iconProps ? <Sunrise {...iconProps} /> : <Sunrise size={size} className={`${cls} text-amber-300`} />;
       case 'sunny':
-        return <Sun size={size} className={`${cls} text-yellow-300`} />;
+        return iconProps ? <Sun {...iconProps} /> : <Sun size={size} className={`${cls} text-yellow-300`} />;
       case 'sunset':
-        return <Sunset size={size} className={`${cls} text-orange-300`} />;
+        return iconProps ? <Sunset {...iconProps} /> : <Sunset size={size} className={`${cls} text-orange-300`} />;
       case 'night':
-        return <Moon size={size} className={`${cls} text-sky-200`} />;
+        return iconProps ? <Moon {...iconProps} /> : <Moon size={size} className={`${cls} text-sky-200`} />;
       case 'starry':
-        return <Sparkles size={size} className={`${cls} text-indigo-200`} />;
+        return iconProps ? <Sparkles {...iconProps} /> : <Sparkles size={size} className={`${cls} text-indigo-200`} />;
       case 'cloudy':
-        return <Cloud size={size} className={`${cls} text-slate-200`} />;
+        return iconProps ? <Cloud {...iconProps} /> : <Cloud size={size} className={`${cls} text-slate-200`} />;
       case 'rain':
-        return <CloudRain size={size} className={`${cls} text-sky-300`} />;
+        return iconProps ? <CloudRain {...iconProps} /> : <CloudRain size={size} className={`${cls} text-sky-300`} />;
       case 'wind':
-        return <Wind size={size} className={`${cls} text-teal-200`} />;
+        return iconProps ? <Wind {...iconProps} /> : <Wind size={size} className={`${cls} text-teal-200`} />;
       case 'snow':
-        return <CloudSnow size={size} className={`${cls} text-sky-100`} />;
+        return iconProps ? <CloudSnow {...iconProps} /> : <CloudSnow size={size} className={`${cls} text-sky-100`} />;
       case 'storm':
-        return <CloudLightning size={size} className={`${cls} text-violet-300`} />;
+        return iconProps ? <CloudLightning {...iconProps} /> : <CloudLightning size={size} className={`${cls} text-violet-300`} />;
       default:
-        return <CloudSun size={size} className={`${cls} text-amber-200`} />;
+        return iconProps ? <CloudSun {...iconProps} /> : <CloudSun size={size} className={`${cls} text-amber-200`} />;
     }
   };
 
@@ -745,9 +746,9 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
 
               {/* Columna Central: Top Status | Velocímetro limpio (sin botones superpuestos) | Controles Media/Vol | Barra OBD + Brillo + Ajustes */}
               <div className="flex flex-col items-center justify-center gap-1.5">
-                {/* Fila superior compacta integrada dentro de la cápsula: Hora, Wi-Fi, GPS, FM/MEDIA, Clima */}
-                <div className="flex items-center justify-center gap-2 sm:gap-2.5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)]">
-                  <span className="font-display font-bold text-lg sm:text-[21px] leading-none tracking-wide tabular-nums text-white pr-1 whitespace-nowrap">
+                {/* Fila superior compacta integrada dentro de la cápsula: Hora (blanco), Wi-Fi, GPS, FM/MEDIA, Clima (naranja #FF9F1C) */}
+                <div className="flex items-center justify-center gap-2 sm:gap-2.5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
+                  <span className="font-display font-bold text-lg sm:text-[21px] leading-none tracking-wide tabular-nums text-white pr-1 whitespace-nowrap drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
                     {timeStr}
                   </span>
                   <button
@@ -756,7 +757,12 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                     title={wifiOn ? 'Wi-Fi Activo' : 'Wi-Fi Apagado'}
                     className="w-8 h-7 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
                   >
-                    <Wifi size={17} style={{ color: wifiOn ? theme.accent : '#64748b' }} />
+                    <Wifi
+                      size={18}
+                      strokeWidth={2.4}
+                      className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                      style={{ color: wifiOn ? '#FF9F1C' : '#94a3b8' }}
+                    />
                   </button>
                   <button
                     type="button"
@@ -764,10 +770,15 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                     title={`GPS ${gpsSatellites} sat`}
                     className="h-7 px-1.5 rounded-full flex items-center gap-1 hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
                   >
-                    <Satellite size={15} style={{ color: theme.accent }} />
+                    <Satellite
+                      size={16}
+                      strokeWidth={2.4}
+                      className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                      style={{ color: '#FF9F1C' }}
+                    />
                     <span
-                      className="font-display font-bold text-sm tabular-nums"
-                      style={{ color: theme.accent }}
+                      className="font-display font-bold text-sm tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                      style={{ color: '#FF9F1C' }}
                     >
                       {gpsSatellites}
                     </span>
@@ -784,12 +795,12 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                           ? 'Modo Multimedia (pulsa para cambiar a Radio FM)'
                           : 'Media mode (tap for FM Radio)'
                     }
-                    className="h-7 px-2.5 rounded-full border border-white/22 bg-white/8 hover:bg-white/15 flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase text-sky-100 cursor-pointer transition-colors whitespace-nowrap"
+                    className="h-7 px-2.5 rounded-full border border-white/25 bg-slate-950/35 hover:bg-white/15 flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase text-sky-100 cursor-pointer transition-colors whitespace-nowrap"
                   >
                     {isRadioView ? (
-                      <Radio size={12} style={{ color: theme.accent }} />
+                      <Radio size={12} style={{ color: '#FF9F1C' }} />
                     ) : (
-                      <Music size={12} style={{ color: theme.accent }} />
+                      <Music size={12} style={{ color: '#FF9F1C' }} />
                     )}
                     <span>{isRadioView ? `${radioFreq.toFixed(1)} FM` : 'MEDIA'}</span>
                   </button>
@@ -799,8 +810,8 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                     title={isEs ? `Clima: ${weatherLabel}` : `Weather: ${weatherLabel}`}
                     className="h-7 px-1.5 rounded-full flex items-center gap-1 hover:bg-white/15 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
                   >
-                    {renderWeatherIcon(16)}
-                    <span className="font-display font-bold text-sm tabular-nums text-white drop-shadow">
+                    {renderWeatherIcon(17, '#FF9F1C')}
+                    <span className="font-display font-bold text-sm tabular-nums text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
                       {weatherTempC >= 0 ? `+${weatherTempC}°` : `${weatherTempC}°`}
                     </span>
                   </button>
@@ -1047,14 +1058,14 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                   </button>
                 </div>
 
-                {/* Barra compacta inferior propia: OBD OK · TPMS OK + brillo + ajustes (lejos de MÚSICA y APPS) */}
+                {/* Barra compacta inferior propia: OBD OK · TPMS OK + brillo + ajustes en naranja alto contraste (#FF9F1C) */}
                 <div className="flex items-center justify-center gap-2">
                   <button
                     type="button"
                     onClick={() => onOpenModal('obd')}
                     title="OBD-II y TPMS"
-                    className="h-7 px-2.5 rounded-full bg-white/6 border border-white/15 inline-flex items-center gap-1.5 text-[11px] font-bold hover:bg-white/15 cursor-pointer whitespace-nowrap"
-                    style={{ color: telemetry.engineOk && telemetry.tpmsOk ? theme.accent : '#ef4444' }}
+                    className="h-7 px-2.5 rounded-full bg-slate-950/35 border border-[#FF9F1C]/45 inline-flex items-center gap-1.5 text-[11.5px] font-bold hover:bg-white/15 cursor-pointer whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                    style={{ color: telemetry.engineOk && telemetry.tpmsOk ? '#FF9F1C' : '#ef4444' }}
                   >
                     <span>OBD {telemetry.engineOk ? 'OK' : '!'}</span>
                     <span>·</span>
@@ -1067,8 +1078,10 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                     className="w-8 h-7 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
                   >
                     <Sun
-                      size={17}
-                      style={{ color: settings.dimmerLevel > 0 ? '#94a3b8' : theme.accent }}
+                      size={18}
+                      strokeWidth={2.4}
+                      className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                      style={{ color: settings.dimmerLevel > 0 ? '#FF8C00' : '#FF9F1C' }}
                     />
                   </button>
                   <button
@@ -1077,7 +1090,12 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                     title={isEs ? 'Ajustes' : 'Settings'}
                     className="w-8 h-7 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
                   >
-                    <Settings size={17} style={{ color: theme.accent }} />
+                    <Settings
+                      size={18}
+                      strokeWidth={2.35}
+                      className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                      style={{ color: '#FF9F1C' }}
+                    />
                   </button>
                 </div>
               </div>
