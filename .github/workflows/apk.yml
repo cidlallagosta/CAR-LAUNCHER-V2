@@ -1,48 +1,15 @@
-name: Generar APK Car-Launcher
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-
-      - name: Instalar dependencias y compilar web
-        env:
-          VITE_GITHUB_AUTO_FIX_TOKEN: ${{ secrets.AUTO_FIX_TOKEN }}
-          VITE_GITHUB_REPO_SLUG: ${{ github.repository }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          npm install --legacy-peer-deps
-          npm run build
-
-      - name: Configurar Capacitor Android Launcher
-        run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
-          npx cap init "CarLauncher" "com.cidlallagosta.carlauncher" --web-dir=dist
-          npx cap add android
-          # Configurar como Launcher HOME y pantalla horizontal en AndroidManifest
-          sed -i 's|<category android:name="android.intent.category.LAUNCHER" />|<category android:name="android.intent.category.LAUNCHER" /><category android:name="android.intent.category.HOME" /><category android:name="android.intent.category.DEFAULT" />|g' android/app/src/main/AndroidManifest.xml
-          sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:screenOrientation="sensorLandscape"|g' android/app/src/main/AndroidManifest.xml
-          npx cap sync android
-
       - name: Generar firma y compilar APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          # 1. Restaurar siempre el mismo keystore fijo para permitir actualizar encima sin desinstalar
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/debug.keystore
+          else
+            keytool -genkey -v -keystore android/app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          # 2. Incrementar versionCode automáticamente usando el número de ejecución de GitHub
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/g" android/app/build.gradle
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-
-      - name: Publicar nueva versión (Release) con APK
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release create "v1.0.${{ github.run_number }}" android/app/build/outputs/apk/debug/app-debug.apk \
-            --title "Car-Launcher v1.0.${{ github.run_number }}" \
-            --notes "Nueva versión compilada automáticamente."
