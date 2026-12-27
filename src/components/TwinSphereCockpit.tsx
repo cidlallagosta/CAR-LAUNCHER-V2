@@ -747,9 +747,9 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
         </svg>
 
         {/* GRAND STADIUM / CAPSULE HUD CONTAINER (border-radius: 9999px — 100% WebView safe at 1280x720) */}
-        <div className="relative z-10 w-full flex-1 flex items-center justify-center px-3 sm:px-5 pt-2 pb-1 min-h-0">
+        <div className="relative z-10 w-full flex-1 flex items-center justify-center px-2 sm:px-3 pt-1.5 pb-1 min-h-0">
           <div
-            className="relative w-full max-w-[1232px] px-6 sm:px-10 lg:px-12 py-3.5 sm:py-4 flex items-center justify-center transition-all duration-300"
+            className="relative w-full max-w-[1256px] px-8 sm:px-14 lg:px-16 py-3 sm:py-3.5 flex items-center justify-center transition-all duration-300"
             style={{
               borderRadius: '9999px',
               background: 'rgba(12, 22, 38, 0.32)',
@@ -759,12 +759,12 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
               WebkitBackdropFilter: 'blur(8px)',
             }}
           >
-            {/* Unified Inner Column matching exact edge-to-edge width from MÚSICA left edge to APPS right edge */}
-            <div className="relative z-10 w-full max-w-[888px] flex flex-col items-center gap-2 sm:gap-2.5">
+            {/* Unified Inner Column: sized strictly inside the safe chord of the stadium curve at 1280x720 */}
+            <div className="relative z-10 w-full max-w-[820px] flex flex-col items-center gap-2">
               {/* Top Bar inside capsule: OBD/TPMS (left) | Clock + Status (center) | Dimmer + Settings (right) */}
-              <div className="w-full grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-1 sm:px-2">
+              <div className="w-full max-w-[740px] grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-1">
                 {/* Esquina superior izquierda: OBD OK · TPMS OK encima de RADIO */}
-                <div className="flex items-center justify-start pl-1 sm:pl-3">
+                <div className="flex items-center justify-start">
                   <button
                     type="button"
                     onClick={() => onOpenModal('obd')}
@@ -850,7 +850,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                 </div>
 
                 {/* Esquina superior derecha: Brillo (Sol) y Ajustes (Engranaje) encima de TELÉFONO */}
-                <div className="flex items-center justify-end gap-1.5 sm:gap-2 pr-1 sm:pr-3">
+                <div className="flex items-center justify-end gap-1.5 sm:gap-2">
                   <button
                     type="button"
                     onClick={onCycleDimmer}
@@ -883,9 +883,9 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
               </div>
 
               {/* Main 3-Column Row: Left 3 Unified Modules | Center Speedometer + Quick Controls | Right 3 Unified Modules */}
-              <div className="w-full grid grid-cols-[minmax(212px,304px)_auto_minmax(212px,304px)] items-center justify-center gap-3 sm:gap-4 lg:gap-5">
+              <div className="w-full grid grid-cols-[minmax(196px,282px)_auto_minmax(196px,282px)] items-center justify-center gap-2.5 sm:gap-3.5 lg:gap-4">
                 {/* Columna Izquierda: 3 módulos unificados [Principal ~72% | línea punteada | Icono de vinculación ~28%] */}
-                <div className="w-full flex flex-col justify-center gap-2.5">
+                <div className="w-full flex flex-col justify-center gap-2">
                   {leftWings.map((w) => {
                     const mainTooltip = w.linkedName
                       ? `${w.label} → ${w.linkedName}`
@@ -898,7 +898,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                     return (
                       <div
                         key={w.id}
-                        className="w-full h-[68px] sm:h-[70px] rounded-2xl border-2 overflow-hidden flex items-stretch transition-colors"
+                        className="w-full h-[64px] rounded-2xl border-2 overflow-hidden flex items-stretch transition-colors"
                         style={{
                           background:
                             'linear-gradient(180deg, rgba(22, 34, 58, 0.94) 0%, rgba(11, 19, 36, 0.97) 100%)',
@@ -955,7 +955,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                 {/* Columna Central: Velocímetro limpio + Controles compactos de volumen y reproducción */}
                 <div className="flex flex-col items-center justify-center gap-1.5">
                   {/* Velocímetro SVG puro (CERO botones position:absolute encima de "98.5 FM") */}
-                  <div className="w-[206px] sm:w-[224px] lg:w-[240px] aspect-square shrink-0 flex items-center justify-center">
+                  <div className="w-[196px] sm:w-[214px] lg:w-[222px] aspect-square shrink-0 flex items-center justify-center">
                   <svg
                     viewBox="0 0 360 360"
                     className="w-full h-full drop-shadow-[0_14px_28px_rgba(0,0,0,0.88)]"
@@ -1197,7 +1197,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
               </div>
 
               {/* Columna Derecha: 3 módulos unificados [Icono de vinculación ~28% | línea punteada | Principal ~72%] */}
-              <div className="w-full flex flex-col justify-center gap-2.5">
+              <div className="w-full flex flex-col justify-center gap-2">
                 {rightWings.map((w) => {
                   const mainTooltip = w.linkedName
                     ? `${w.label} → ${w.linkedName}`
@@ -1210,7 +1210,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                   return (
                     <div
                       key={w.id}
-                      className="w-full h-[68px] sm:h-[70px] rounded-2xl border-2 overflow-hidden flex items-stretch transition-colors"
+                      className="w-full h-[64px] rounded-2xl border-2 overflow-hidden flex items-stretch transition-colors"
                       style={{
                         background:
                           'linear-gradient(180deg, rgba(22, 34, 58, 0.94) 0%, rgba(11, 19, 36, 0.97) 100%)',
@@ -1265,9 +1265,9 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
               </div>
               </div>
 
-              {/* 7º Módulo Longitudinal Inferior: Reproductor Multimedia en Vivo (MÚSICA → APPS) */}
+              {/* 7º Módulo Longitudinal Inferior: Reproductor Multimedia en Vivo (encajado dentro de la curva segura) */}
               <div
-                className="w-full h-[68px] sm:h-[72px] rounded-2xl border-2 overflow-hidden flex items-stretch transition-colors"
+                className="w-[92%] max-w-[740px] h-[60px] sm:h-[64px] rounded-2xl border-2 overflow-hidden flex items-stretch transition-colors"
                 style={{
                   background:
                     'linear-gradient(180deg, rgba(16, 26, 46, 0.94) 0%, rgba(9, 16, 30, 0.97) 100%)',
