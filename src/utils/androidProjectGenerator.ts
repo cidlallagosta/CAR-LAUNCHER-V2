@@ -104,8 +104,8 @@ function buildOfflineApkHtml(
   }
   .compass-arrow { display: inline-block; color: var(--accent); font-size: 14px; transition: transform 0.2s linear; }
   .stage {
-    position: relative; flex: 1; display: grid; grid-template-columns: 1fr minmax(240px, 310px) 1fr;
-    align-items: center; gap: 12px; padding: 0 18px 8px; min-height: 0;
+    position: relative; flex: 1; display: grid; grid-template-columns: 1fr minmax(210px, 260px) 1fr;
+    align-items: center; gap: 10px; padding: 0 12px 6px; min-height: 0;
   }
   .road { position: absolute; left: 0; right: 0; bottom: 0; height: 56%; width: 100%; pointer-events: none; }
   @keyframes roadScroll { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -44; } }
@@ -194,17 +194,17 @@ function buildOfflineApkHtml(
   .perm-chip.show { display: inline-block; }
   .mcu-dock {
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
-    padding: 8px 16px 10px; z-index: 10; background: var(--panel); border-top: 1px solid var(--panel-border);
+    padding: 8px 12px 10px; z-index: 10; background: var(--panel); border-top: 1px solid var(--panel-border);
   }
   .mcu-btn {
-    min-height: 56px; min-width: 56px; padding: 6px 10px; border-radius: 14px;
-    border: 1px solid var(--panel-border); background: var(--btn-bg); color: var(--btn-fg);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    font-size: 12px; font-weight: 800; cursor: pointer; transition: transform 0.1s;
+    min-height: 74px; min-width: 74px; padding: 8px 12px; border-radius: 16px;
+    border: 2px solid var(--panel-border); background: var(--btn-bg); color: var(--btn-fg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-size: 18px; font-weight: 800; cursor: pointer; transition: transform 0.1s;
   }
   .mcu-btn:active { transform: scale(0.96); }
   .mcu-btn.missing { opacity: 0.52; }
-  .mcu-btn .mcu-sub { font-size: 10px; font-weight: 600; color: var(--fg-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mcu-btn .mcu-sub { font-size: 12px; font-weight: 600; color: var(--fg-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mcu-btn.primary { border-color: var(--accent); }
   .update-banner {
     display: none; position: fixed; top: 54px; left: 50%; transform: translateX(-50%); z-index: 40;
@@ -675,6 +675,10 @@ fun escapeBuildConfig(value: String): String =
 val githubAutoFixToken = readConfigProp("GITHUB_AUTO_FIX_TOKEN", "")
 val githubRepoSlug = readConfigProp("GITHUB_REPO_SLUG", "${repoSlug}")
 
+val ciVersionCode = System.getenv("VERSION_CODE")?.trim()?.toIntOrNull()
+    ?: System.getenv("GITHUB_RUN_NUMBER")?.trim()?.toIntOrNull()
+val sharedDebugKeystore = rootProject.file("debug.keystore")
+
 android {
     namespace = "${pkg}"
     compileSdk = 34
@@ -683,7 +687,7 @@ android {
         applicationId = "${pkg}"
         minSdk = 26
         targetSdk = 33
-        versionCode = ${Math.max(1, settings.apkVersionCode)}
+        versionCode = ciVersionCode ?: ${Math.max(1, settings.apkVersionCode)}
         versionName = "${settings.apkVersionName || '1.0.0'}"
 
         ndk {
@@ -694,11 +698,27 @@ android {
         buildConfigField("String", "GITHUB_REPO_SLUG", "\\"\${escapeBuildConfig(githubRepoSlug)}\\"")
     }
 
+    if (sharedDebugKeystore.exists()) {
+        signingConfigs {
+            getByName("debug") {
+                storeFile = sharedDebugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildFeatures {
         buildConfig = true
     }
 
     buildTypes {
+        debug {
+            if (sharedDebugKeystore.exists()) {
+                signingConfig = signingConfigs.getByName("debug")
+            }
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

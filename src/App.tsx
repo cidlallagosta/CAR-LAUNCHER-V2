@@ -697,7 +697,7 @@ export default function App() {
   })();
 
   return (
-    <main className="relative w-full h-screen min-h-[540px] cockpit-bg overflow-hidden flex flex-col">
+    <main className="relative w-screen h-screen min-h-0 cockpit-bg overflow-hidden flex flex-col">
       {/* Night Dimmer Overlay */}
       {settings.dimmerLevel > 0 && (
         <div
