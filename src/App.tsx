@@ -126,6 +126,7 @@ export default function App() {
   const [simDriving, setSimDriving] = useState(false);
   const [navAppActive, setNavAppActive] = useState(false);
   const [liveMedia, setLiveMedia] = useState<LiveMediaState | null>(null);
+  const [notificationAccessGranted, setNotificationAccessGranted] = useState(false);
   const [weatherInfo, setWeatherInfo] = useState<LiveWeatherInfo>(() =>
     getFallbackWeather(new Date())
   );
@@ -266,17 +267,30 @@ export default function App() {
 
   // Poll native active radio/media session (Spotify, Deezer, Audible, USB, MI-RADIO, FM) inside Android APK
   useEffect(() => {
-    const id = window.setInterval(() => {
+    const syncMediaState = () => {
       const bridge = (
         window as unknown as {
-          AndroidBridge?: { getMediaStateJson?: () => string };
+          AndroidBridge?: {
+            getMediaStateJson?: () => string;
+            isNotificationAccessGranted?: () => boolean;
+          };
         }
       ).AndroidBridge;
+      if (typeof bridge?.isNotificationAccessGranted === 'function') {
+        try {
+          setNotificationAccessGranted(Boolean(bridge.isNotificationAccessGranted()));
+        } catch {
+          // Ignore bridge permission read failure
+        }
+      }
       if (!bridge?.getMediaStateJson) return;
       try {
         const raw = bridge.getMediaStateJson();
         if (!raw) return;
         const parsed = JSON.parse(raw) as Partial<LiveMediaState>;
+        if (typeof parsed.permissionGranted === 'boolean') {
+          setNotificationAccessGranted(parsed.permissionGranted);
+        }
         if (parsed.title || parsed.sourceName) {
           const nextMedia: LiveMediaState = {
             playing: Boolean(parsed.playing),
@@ -305,8 +319,17 @@ export default function App() {
       } catch {
         // Ignore malformed bridge payloads
       }
-    }, 1000);
-    return () => window.clearInterval(id);
+    };
+
+    syncMediaState();
+    const id = window.setInterval(syncMediaState, 1000);
+    window.addEventListener('focus', syncMediaState);
+    document.addEventListener('visibilitychange', syncMediaState);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('focus', syncMediaState);
+      document.removeEventListener('visibilitychange', syncMediaState);
+    };
   }, []);
 
   // Track progress tick
@@ -446,7 +469,7 @@ export default function App() {
     const bridge = (
       window as unknown as { AndroidBridge?: { mediaPlayPause?: () => void } }
     ).AndroidBridge;
-    if (liveMedia?.title && bridge?.mediaPlayPause) {
+    if (bridge?.mediaPlayPause && (liveMedia?.title || notificationAccessGranted)) {
       bridge.mediaPlayPause();
       return;
     }
@@ -517,7 +540,7 @@ export default function App() {
     const bridge = (
       window as unknown as { AndroidBridge?: { mediaPrev?: () => void } }
     ).AndroidBridge;
-    if (liveMedia?.title && bridge?.mediaPrev) {
+    if (bridge?.mediaPrev && (liveMedia?.title || notificationAccessGranted)) {
       bridge.mediaPrev();
       return;
     }
@@ -538,7 +561,7 @@ export default function App() {
     const bridge = (
       window as unknown as { AndroidBridge?: { mediaNext?: () => void } }
     ).AndroidBridge;
-    if (liveMedia?.title && bridge?.mediaNext) {
+    if (bridge?.mediaNext && (liveMedia?.title || notificationAccessGranted)) {
       bridge.mediaNext();
       return;
     }
@@ -692,6 +715,49 @@ export default function App() {
     setPickingWingId(wingId);
   };
 
+  const handleOpenNowPlayingApp = () => {
+    carAudio.playClickBeep(600);
+    const bridge = (
+      window as unknown as { AndroidBridge?: { launchApp?: (pkg: string) => void } }
+    ).AndroidBridge;
+    if (liveMedia?.packageName && bridge?.launchApp) {
+      bridge.launchApp(liveMedia.packageName);
+      return;
+    }
+    const musicSlot = wings.find((w) => w.id === 'music');
+    const matchedMusicApp = musicSlot?.assignedAppId
+      ? apps.find((a) => a.id === musicSlot.assignedAppId)
+      : musicSlot?.assignedPackageName
+        ? apps.find((a) => a.packageName.toLowerCase() === musicSlot.assignedPackageName?.toLowerCase())
+        : undefined;
+    const musicPkg = musicSlot?.assignedPackageName || matchedMusicApp?.packageName;
+    if (musicPkg) {
+      if (bridge?.launchApp) {
+        bridge.launchApp(musicPkg);
+        return;
+      }
+      if (matchedMusicApp) {
+        handleLaunchApp(matchedMusicApp);
+        return;
+      }
+    }
+    setActiveModal(rightDialMode === 'radio' && radioActive ? 'radio' : 'music');
+  };
+
+  const handleOpenNotificationSettings = (): boolean => {
+    carAudio.playClickBeep(620);
+    const bridge = (
+      window as unknown as {
+        AndroidBridge?: { openNotificationListenerSettings?: () => void };
+      }
+    ).AndroidBridge;
+    if (bridge?.openNotificationListenerSettings) {
+      bridge.openNotificationListenerSettings();
+      return true;
+    }
+    return false;
+  };
+
   const handleAssignWingApp = (
     wingId: WingId,
     selected: { id?: string; name: string; packageName: string; color?: string }
@@ -814,6 +880,7 @@ export default function App() {
         onCycleDimmer={() =>
           updateSettings({ dimmerLevel: (settings.dimmerLevel + 1) % 3 })
         }
+        onOpenNowPlayingApp={handleOpenNowPlayingApp}
       />
 
       {/* Interactive Head-Unit Sub-Screen Modal */}
@@ -941,6 +1008,8 @@ export default function App() {
                   onUpdateSettings={updateSettings}
                   isInstallablePwa={isInstallable}
                   onInstallPwa={install}
+                  notificationAccessGranted={notificationAccessGranted}
+                  onOpenNotificationSettings={handleOpenNotificationSettings}
                 />
               )}
             </div>

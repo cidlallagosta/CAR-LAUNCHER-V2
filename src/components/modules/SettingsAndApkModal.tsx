@@ -4,7 +4,9 @@ import {
   Check,
   Code2,
   Download,
+  ExternalLink,
   FileArchive,
+  Music,
   Palette,
   Sliders,
   Smartphone,
@@ -31,6 +33,8 @@ interface SettingsAndApkModalProps {
   onUpdateSettings: (patch: Partial<LauncherSettings>) => void;
   isInstallablePwa: boolean;
   onInstallPwa: () => void;
+  notificationAccessGranted: boolean;
+  onOpenNotificationSettings: () => boolean;
 }
 
 export const SettingsAndApkModal: React.FC<SettingsAndApkModalProps> = ({
@@ -43,12 +47,15 @@ export const SettingsAndApkModal: React.FC<SettingsAndApkModalProps> = ({
   onUpdateSettings,
   isInstallablePwa,
   onInstallPwa,
+  notificationAccessGranted,
+  onOpenNotificationSettings,
 }) => {
   const isEs = settings.language === 'es';
   const [tab, setTab] = useState<'settings' | 'apk'>(initialTab);
   const [downloading, setDownloading] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const [showReportDialog, setShowReportDialog] = useState(false);
+  const [permHint, setPermHint] = useState(false);
 
   const handleDownloadZip = async () => {
     setDownloading(true);
@@ -102,6 +109,85 @@ export const SettingsAndApkModal: React.FC<SettingsAndApkModalProps> = ({
 
       {tab === 'settings' && (
         <div className="flex flex-col gap-5">
+          {/* Direct Android Media Permission Button (Spotify / Deezer / YouTube Music) */}
+          <div className="rounded-2xl bg-zinc-950/90 border border-[#FF9F1C]/40 p-4 flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div
+                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: 'rgba(255, 159, 28, 0.16)', color: '#FF9F1C' }}
+                >
+                  <Music size={20} strokeWidth={2.4} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="text-sm font-semibold text-zinc-100">
+                      {isEs
+                        ? 'Lectura multimedia (Spotify / Deezer / Radio)'
+                        : 'Media session access (Spotify / Deezer / Radio)'}
+                    </h4>
+                    <span
+                      className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase"
+                      style={{
+                        backgroundColor: notificationAccessGranted
+                          ? 'rgba(16, 185, 129, 0.18)'
+                          : 'rgba(255, 159, 28, 0.18)',
+                        color: notificationAccessGranted ? '#34d399' : '#FF9F1C',
+                        border: notificationAccessGranted
+                          ? '1px solid rgba(52, 211, 153, 0.4)'
+                          : '1px solid rgba(255, 159, 28, 0.45)',
+                      }}
+                    >
+                      {notificationAccessGranted
+                        ? isEs
+                          ? 'Activo'
+                          : 'Active'
+                        : isEs
+                          ? 'Pendiente'
+                          : 'Pending'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+                    {isEs
+                      ? 'Permite mostrar en vivo canción, artista y carátula de Spotify, Deezer, YouTube Music o reproductor local en la barra inferior y enviar comandos reales.'
+                      : 'Enables live song title, artist, and album art from Spotify, Deezer, YouTube Music, or local players in the bottom bar with real playback controls.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const opened = onOpenNotificationSettings();
+                if (!opened) setPermHint(true);
+              }}
+              className="w-full min-h-[52px] px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98]"
+              style={{
+                backgroundColor: notificationAccessGranted ? 'rgba(24, 24, 27, 0.95)' : '#FF9F1C',
+                color: notificationAccessGranted ? '#f4f4f5' : '#090a0d',
+                border: notificationAccessGranted
+                  ? '1px solid rgba(52, 211, 153, 0.45)'
+                  : '1px solid rgba(255, 159, 28, 0.8)',
+              }}
+            >
+              <ExternalLink size={17} strokeWidth={2.4} />
+              <span>
+                {isEs
+                  ? 'Activar lectura de música (Spotify / Deezer)'
+                  : 'Enable music reading (Spotify / Deezer)'}
+              </span>
+            </button>
+
+            {permHint && (
+              <p className="text-[11px] text-amber-300/90 leading-snug">
+                {isEs
+                  ? 'En el APK de Android, este botón abre directamente la pantalla de Acceso a notificaciones del sistema para activar CarLauncher con un toque.'
+                  : 'Inside the Android APK, this button opens Android Notification Access settings directly so you can enable CarLauncher in one tap.'}
+              </p>
+            )}
+          </div>
+
           {/* Theme Palette Selector */}
           <div className="rounded-2xl bg-zinc-950/90 border border-white/10 p-4">
             <div className="flex items-center gap-2 mb-3">
