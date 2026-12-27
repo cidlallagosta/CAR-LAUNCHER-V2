@@ -12,6 +12,7 @@ import {
 } from './components/modules/MediaAndRadioModules';
 import { NaviModule, ObdModule } from './components/modules/NaviAndObdModules';
 import { SettingsAndApkModal } from './components/modules/SettingsAndApkModal';
+import { WingAppPickerModal } from './components/modules/WingAppPickerModal';
 import {
   AUDIO_TRACKS,
   DEFAULT_APPS,
@@ -83,7 +84,14 @@ export default function App() {
 
   const [wings, setWings] = useState<WingSlotConfig[]>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_WINGS_KEY);
+      const bridge = (
+        window as unknown as {
+          AndroidBridge?: { getWingBindingsJson?: () => string };
+        }
+      ).AndroidBridge;
+      const saved =
+        localStorage.getItem(STORAGE_WINGS_KEY) ||
+        (bridge?.getWingBindingsJson ? bridge.getWingBindingsJson() : null);
       if (!saved) return DEFAULT_WINGS;
       const parsed = JSON.parse(saved) as WingSlotConfig[];
       if (!Array.isArray(parsed)) return DEFAULT_WINGS;
@@ -98,6 +106,7 @@ export default function App() {
 
   const [now, setNow] = useState<Date>(() => new Date());
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
+  const [pickingWingId, setPickingWingId] = useState<WingId | null>(null);
   const [rightDialMode, setRightDialMode] = useState<RightDialMode>('radio');
 
   // Audio & Radio State
@@ -202,7 +211,14 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_WINGS_KEY, JSON.stringify(wings));
+      const serialized = JSON.stringify(wings);
+      localStorage.setItem(STORAGE_WINGS_KEY, serialized);
+      const bridge = (
+        window as unknown as {
+          AndroidBridge?: { saveWingBindingsJson?: (json: string) => void };
+        }
+      ).AndroidBridge;
+      bridge?.saveWingBindingsJson?.(serialized);
     } catch {
       // Ignore storage quota errors
     }
@@ -402,7 +418,10 @@ export default function App() {
   // Close modals on Escape
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActiveModal(null);
+      if (e.key === 'Escape') {
+        setActiveModal(null);
+        setPickingWingId(null);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -641,17 +660,58 @@ export default function App() {
   const handleWingClick = (wingId: WingId) => {
     carAudio.playClickBeep(580);
     const slot = wings.find((w) => w.id === wingId);
-    if (slot?.assignedAppId) {
-      const targetApp = apps.find((a) => a.id === slot.assignedAppId);
-      if (targetApp) {
-        handleLaunchApp(targetApp);
+    const matchedApp = slot?.assignedAppId
+      ? apps.find((a) => a.id === slot.assignedAppId)
+      : slot?.assignedPackageName
+        ? apps.find((a) => a.packageName.toLowerCase() === slot.assignedPackageName?.toLowerCase())
+        : undefined;
+    const assignedPkg = slot?.assignedPackageName || matchedApp?.packageName;
+
+    if (assignedPkg) {
+      if (wingId === 'navi') setNavAppActive(true);
+      const bridge = (window as unknown as { AndroidBridge?: { launchApp?: (pkg: string) => void } })
+        .AndroidBridge;
+      if (bridge?.launchApp) {
+        bridge.launchApp(assignedPkg);
         return;
       }
+      if (matchedApp) {
+        handleLaunchApp(matchedApp);
+        return;
+      }
+      setActiveModal(wingId);
+      return;
     }
-    if (wingId === 'navi') {
-      setNavAppActive(true);
-    }
-    setActiveModal(wingId);
+
+    // If no app is linked yet, open the Default App Selector modal
+    setPickingWingId(wingId);
+  };
+
+  const handleWingBindClick = (wingId: WingId) => {
+    carAudio.playClickBeep(620);
+    setPickingWingId(wingId);
+  };
+
+  const handleAssignWingApp = (
+    wingId: WingId,
+    selected: { id?: string; name: string; packageName: string; color?: string }
+  ) => {
+    carAudio.playClickBeep(660);
+    handleUpdateWing(wingId, {
+      assignedAppId: selected.id,
+      assignedAppName: selected.name,
+      assignedPackageName: selected.packageName,
+    });
+    setPickingWingId(null);
+  };
+
+  const handleResetWingApp = (wingId: WingId) => {
+    carAudio.playClickBeep(500);
+    handleUpdateWing(wingId, {
+      assignedAppId: undefined,
+      assignedAppName: undefined,
+      assignedPackageName: undefined,
+    });
   };
 
   const handleAddApp = (name: string, packageName: string) => {
@@ -716,6 +776,7 @@ export default function App() {
         wings={wings}
         apps={apps}
         onWingClick={handleWingClick}
+        onWingBindClick={handleWingBindClick}
         onOpenModal={(m) => {
           carAudio.playClickBeep(580);
           setActiveModal(m);
@@ -886,6 +947,23 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Default App Binding Picker Modal (triggered by secondary inner icon buttons or unlinked main button) */}
+      {pickingWingId && (() => {
+        const targetWing = wings.find((w) => w.id === pickingWingId);
+        if (!targetWing) return null;
+        return (
+          <WingAppPickerModal
+            wing={targetWing}
+            apps={apps}
+            theme={theme}
+            lang={settings.language}
+            onSelectApp={(app) => handleAssignWingApp(pickingWingId, app)}
+            onResetDefault={() => handleResetWingApp(pickingWingId)}
+            onClose={() => setPickingWingId(null)}
+          />
+        );
+      })()}
     </main>
   );
 }

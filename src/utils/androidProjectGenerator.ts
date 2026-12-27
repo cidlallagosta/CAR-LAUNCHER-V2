@@ -2629,6 +2629,20 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
 
         @JavascriptInterface
+        fun saveWingBindingsJson(json: String) {
+            getSharedPreferences("car_launcher_bindings", Context.MODE_PRIVATE)
+                .edit()
+                .putString("wings_json", json)
+                .apply()
+        }
+
+        @JavascriptInterface
+        fun getWingBindingsJson(): String {
+            return getSharedPreferences("car_launcher_bindings", Context.MODE_PRIVATE)
+                .getString("wings_json", "") ?: ""
+        }
+
+        @JavascriptInterface
         fun adjustVolume(delta: Int) {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             val dir = if (delta >= 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER

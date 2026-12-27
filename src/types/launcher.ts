@@ -67,6 +67,8 @@ export interface WingSlotConfig {
   labelEn: string;
   packageName: string;
   assignedAppId?: string;
+  assignedAppName?: string;
+  assignedPackageName?: string;
 }
 
 export interface CarAppItem {

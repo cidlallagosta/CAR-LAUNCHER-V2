@@ -63,6 +63,7 @@ interface TwinSphereCockpitProps {
   wings: WingSlotConfig[];
   apps: CarAppItem[];
   onWingClick: (wingId: WingId) => void;
+  onWingBindClick: (wingId: WingId) => void;
   onOpenModal: (modal: ActiveModal) => void;
   rightDialMode: RightDialMode;
   onToggleRightDialMode: () => void;
@@ -104,6 +105,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
   wings,
   apps,
   onWingClick,
+  onWingBindClick,
   onOpenModal,
   rightDialMode,
   onToggleRightDialMode,
@@ -260,7 +262,10 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
     const cfg = wings.find((w) => w.id === slot.id);
     const linkedApp = cfg?.assignedAppId
       ? apps.find((a) => a.id === cfg.assignedAppId)
-      : undefined;
+      : cfg?.assignedPackageName
+        ? apps.find((a) => a.packageName.toLowerCase() === cfg.assignedPackageName?.toLowerCase())
+        : undefined;
+    const linkedName = cfg?.assignedAppName || linkedApp?.name || cfg?.assignedPackageName;
     const rawLabel = cfg
       ? isEs
         ? cfg.labelEs
@@ -271,6 +276,8 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
       ...slot,
       label,
       linkedApp,
+      linkedName,
+      isLinked: Boolean(cfg?.assignedPackageName || cfg?.assignedAppId),
     };
   });
 
@@ -698,7 +705,7 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
         {/* GRAND STADIUM / CAPSULE HUD CONTAINER (border-radius: 9999px — 100% WebView safe at 1280x720) */}
         <div className="relative z-10 w-full flex-1 flex items-center justify-center px-4 sm:px-6 pt-3 pb-2 min-h-0">
           <div
-            className="relative w-full max-w-[1220px] px-10 sm:px-14 lg:px-16 py-5 sm:py-6 flex items-center justify-center transition-all duration-300"
+            className="relative w-full max-w-[1220px] px-7 sm:px-10 lg:px-12 py-5 sm:py-6 flex items-center justify-center transition-all duration-300"
             style={{
               borderRadius: '9999px',
               background: 'rgba(12, 22, 38, 0.32)',
@@ -708,38 +715,71 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
               WebkitBackdropFilter: 'blur(8px)',
             }}
           >
-            {/* Pure CSS Grid 3-Column Layout: Left 3 Buttons | Center Speedometer + Controls + Status | Right 3 Buttons */}
-            <div className="relative z-10 w-full grid grid-cols-[minmax(140px,236px)_auto_minmax(140px,236px)] items-center justify-center gap-4 sm:gap-6 lg:gap-8">
-              {/* Columna Izquierda: SOLO los 3 botones (RADIO, NAVI, MÚSICA) */}
+            {/* Pure CSS Grid 3-Column Layout: Left 3 Pairs | Center Speedometer + Controls + Status | Right 3 Pairs */}
+            <div className="relative z-10 w-full grid grid-cols-[minmax(196px,308px)_auto_minmax(196px,308px)] items-center justify-center gap-3 sm:gap-4 lg:gap-6">
+              {/* Columna Izquierda: 3 pares [Principal Exterior + Secundario Interior de vinculación] */}
               <div className="w-full flex flex-col justify-center gap-3">
                 {leftWings.map((w) => {
-                  const tooltip = w.linkedApp ? `${w.label} → ${w.linkedApp.name}` : w.label;
+                  const mainTooltip = w.linkedName
+                    ? `${w.label} → ${w.linkedName}`
+                    : isEs
+                      ? `${w.label} (pulsa para vincular app)`
+                      : `${w.label} (tap to link app)`;
+                  const secTooltip = isEs
+                    ? `Vincular app predeterminada para ${w.label}`
+                    : `Link default app for ${w.label}`;
                   return (
-                    <button
-                      key={w.id}
-                      type="button"
-                      onClick={() => onWingClick(w.id)}
-                      title={tooltip}
-                      className="group w-full h-[72px] px-3 sm:px-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all duration-150 active:scale-[0.95] hover:brightness-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
-                      style={{
-                        background:
-                          'linear-gradient(180deg, rgba(22, 34, 58, 0.94) 0%, rgba(11, 19, 36, 0.97) 100%)',
-                        borderColor: 'rgba(203, 213, 225, 0.5)',
-                        boxShadow: `0 8px 20px rgba(0,0,0,0.52), inset 4px 0 0 ${theme.accent}, inset 0 1px 0 rgba(255,255,255,0.18)`,
-                      }}
-                    >
-                      <div className="flex items-center justify-center gap-2 text-white w-full">
-                        <span style={{ color: theme.accent }}>{renderWingIcon(w.id, 22)}</span>
-                        <span className="font-display font-bold text-[18px] lg:text-[20px] leading-none tracking-wider text-white whitespace-nowrap truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
-                          {w.label}
+                    <div key={w.id} className="w-full flex items-center gap-2.5 sm:gap-3">
+                      <button
+                        type="button"
+                        onClick={() => onWingClick(w.id)}
+                        title={mainTooltip}
+                        className="group flex-1 min-w-0 h-[72px] px-3 sm:px-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all duration-150 active:scale-[0.95] hover:brightness-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9F1C]"
+                        style={{
+                          background:
+                            'linear-gradient(180deg, rgba(22, 34, 58, 0.94) 0%, rgba(11, 19, 36, 0.97) 100%)',
+                          borderColor: w.isLinked ? 'rgba(255, 159, 28, 0.55)' : 'rgba(203, 213, 225, 0.5)',
+                          boxShadow: `0 8px 20px rgba(0,0,0,0.52), inset 4px 0 0 ${w.isLinked ? '#FF9F1C' : theme.accent}, inset 0 1px 0 rgba(255,255,255,0.18)`,
+                        }}
+                      >
+                        <div className="flex items-center justify-center gap-2 text-white w-full">
+                          <span className="font-display font-bold text-[18px] lg:text-[20px] leading-none tracking-wider text-white whitespace-nowrap truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
+                            {w.label}
+                          </span>
+                        </div>
+                        {w.linkedName && (
+                          <span className="text-[10.5px] font-semibold text-[#FF9F1C] max-w-full truncate leading-none">
+                            {w.linkedName}
+                          </span>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onWingBindClick(w.id)}
+                        title={secTooltip}
+                        aria-label={secTooltip}
+                        className="relative w-[58px] h-[66px] shrink-0 rounded-2xl border flex items-center justify-center cursor-pointer transition-all duration-150 active:scale-[0.92] hover:border-[#FF9F1C] hover:bg-slate-900/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9F1C]"
+                        style={{
+                          background: 'rgba(10, 18, 34, 0.72)',
+                          borderColor: w.isLinked ? 'rgba(255, 159, 28, 0.65)' : 'rgba(255, 255, 255, 0.25)',
+                          boxShadow: '0 6px 16px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)',
+                        }}
+                      >
+                        <span
+                          className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                          style={{ color: w.isLinked ? '#FF9F1C' : '#f8fafc' }}
+                        >
+                          {renderWingIcon(w.id, 24)}
                         </span>
-                      </div>
-                      {w.linkedApp && (
-                        <span className="text-[10.5px] font-semibold text-sky-200/90 max-w-full truncate leading-none">
-                          {w.linkedApp.name}
-                        </span>
-                      )}
-                    </button>
+                        {w.isLinked && (
+                          <span
+                            className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF9F1C]"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -1100,36 +1140,69 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                 </div>
               </div>
 
-              {/* Columna Derecha: SOLO los 3 botones (TELÉFONO, INTERNET, APPS) */}
+              {/* Columna Derecha: 3 pares [Secundario Interior de vinculación + Principal Exterior] */}
               <div className="w-full flex flex-col justify-center gap-3">
                 {rightWings.map((w) => {
-                  const tooltip = w.linkedApp ? `${w.label} → ${w.linkedApp.name}` : w.label;
+                  const mainTooltip = w.linkedName
+                    ? `${w.label} → ${w.linkedName}`
+                    : isEs
+                      ? `${w.label} (pulsa para vincular app)`
+                      : `${w.label} (tap to link app)`;
+                  const secTooltip = isEs
+                    ? `Vincular app predeterminada para ${w.label}`
+                    : `Link default app for ${w.label}`;
                   return (
-                    <button
-                      key={w.id}
-                      type="button"
-                      onClick={() => onWingClick(w.id)}
-                      title={tooltip}
-                      className="group w-full h-[72px] px-3 sm:px-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all duration-150 active:scale-[0.95] hover:brightness-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
-                      style={{
-                        background:
-                          'linear-gradient(180deg, rgba(22, 34, 58, 0.94) 0%, rgba(11, 19, 36, 0.97) 100%)',
-                        borderColor: 'rgba(203, 213, 225, 0.5)',
-                        boxShadow: `0 8px 20px rgba(0,0,0,0.52), inset -4px 0 0 ${theme.accent}, inset 0 1px 0 rgba(255,255,255,0.18)`,
-                      }}
-                    >
-                      <div className="flex items-center justify-center gap-2 text-white w-full">
-                        <span style={{ color: theme.accent }}>{renderWingIcon(w.id, 22)}</span>
-                        <span className="font-display font-bold text-[18px] lg:text-[20px] leading-none tracking-wider text-white whitespace-nowrap truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
-                          {w.label}
+                    <div key={w.id} className="w-full flex items-center gap-2.5 sm:gap-3">
+                      <button
+                        type="button"
+                        onClick={() => onWingBindClick(w.id)}
+                        title={secTooltip}
+                        aria-label={secTooltip}
+                        className="relative w-[58px] h-[66px] shrink-0 rounded-2xl border flex items-center justify-center cursor-pointer transition-all duration-150 active:scale-[0.92] hover:border-[#FF9F1C] hover:bg-slate-900/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9F1C]"
+                        style={{
+                          background: 'rgba(10, 18, 34, 0.72)',
+                          borderColor: w.isLinked ? 'rgba(255, 159, 28, 0.65)' : 'rgba(255, 255, 255, 0.25)',
+                          boxShadow: '0 6px 16px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)',
+                        }}
+                      >
+                        <span
+                          className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                          style={{ color: w.isLinked ? '#FF9F1C' : '#f8fafc' }}
+                        >
+                          {renderWingIcon(w.id, 24)}
                         </span>
-                      </div>
-                      {w.linkedApp && (
-                        <span className="text-[10.5px] font-semibold text-sky-200/90 max-w-full truncate leading-none">
-                          {w.linkedApp.name}
-                        </span>
-                      )}
-                    </button>
+                        {w.isLinked && (
+                          <span
+                            className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF9F1C]"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onWingClick(w.id)}
+                        title={mainTooltip}
+                        className="group flex-1 min-w-0 h-[72px] px-3 sm:px-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all duration-150 active:scale-[0.95] hover:brightness-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9F1C]"
+                        style={{
+                          background:
+                            'linear-gradient(180deg, rgba(22, 34, 58, 0.94) 0%, rgba(11, 19, 36, 0.97) 100%)',
+                          borderColor: w.isLinked ? 'rgba(255, 159, 28, 0.55)' : 'rgba(203, 213, 225, 0.5)',
+                          boxShadow: `0 8px 20px rgba(0,0,0,0.52), inset -4px 0 0 ${w.isLinked ? '#FF9F1C' : theme.accent}, inset 0 1px 0 rgba(255,255,255,0.18)`,
+                        }}
+                      >
+                        <div className="flex items-center justify-center gap-2 text-white w-full">
+                          <span className="font-display font-bold text-[18px] lg:text-[20px] leading-none tracking-wider text-white whitespace-nowrap truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
+                            {w.label}
+                          </span>
+                        </div>
+                        {w.linkedName && (
+                          <span className="text-[10.5px] font-semibold text-[#FF9F1C] max-w-full truncate leading-none">
+                            {w.linkedName}
+                          </span>
+                        )}
+                      </button>
+                    </div>
                   );
                 })}
               </div>
