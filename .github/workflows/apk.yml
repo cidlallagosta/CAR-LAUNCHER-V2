@@ -38,7 +38,13 @@ jobs:
         run: |
           rm -rf android capacitor.config.ts capacitor.config.json
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
-          npx cap init "CarLauncher" "com.cidlallagosta.carlauncher" --web-dir=dist
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.cidlallagosta.carlauncher",
+            "appName": "CarLauncher",
+            "webDir": "dist"
+          }
+          EOF
           npx cap add android
           # Configurar como Launcher HOME y pantalla horizontal fija en AndroidManifest
           sed -i 's|<category android:name="android.intent.category.LAUNCHER" />|<category android:name="android.intent.category.LAUNCHER" /><category android:name="android.intent.category.HOME" /><category android:name="android.intent.category.DEFAULT" />|g' android/app/src/main/AndroidManifest.xml
