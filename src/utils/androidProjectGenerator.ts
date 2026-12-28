@@ -2189,6 +2189,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -2204,6 +2207,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.util.Base64
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -2219,6 +2223,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import java.io.ByteArrayOutputStream
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -2313,6 +2318,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
 
         webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
+        webView.addJavascriptInterface(AndroidLauncherBridge(), "AndroidLauncher")
         webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
 
         registerAccReceiver()
@@ -2582,24 +2588,64 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             .show()
     }
 
+    private fun encodeDrawableToBase64(drawable: Drawable?): String {
+        if (drawable == null) return ""
+        return runCatching {
+            val size = 96
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            drawable.setBounds(0, 0, canvas.width, canvas.height)
+            drawable.draw(canvas)
+            val out = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 85, out)
+            bitmap.recycle()
+            "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        }.getOrDefault("")
+    }
+
+    private fun buildInstalledAppsJson(): String {
+        val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+        }
+        val apps = packageManager.queryIntentActivities(mainIntent, 0)
+        val seen = HashSet<String>()
+        val arr = JSONArray()
+        for (resolve in apps) {
+            val pkgName = resolve.activityInfo.packageName
+            if (pkgName == packageName || !seen.add(pkgName)) continue
+            val label = resolve.loadLabel(packageManager).toString()
+            val iconBase64 = encodeDrawableToBase64(runCatching { resolve.loadIcon(packageManager) }.getOrNull())
+            val obj = JSONObject()
+            obj.put("name", label)
+            obj.put("packageName", pkgName)
+            obj.put("iconBase64", iconBase64)
+            arr.put(obj)
+        }
+        return arr.toString()
+    }
+
+    private fun launchPackageIfInstalled(targetPackageName: String): Boolean {
+        val cleanPkg = targetPackageName.trim()
+        if (cleanPkg.isEmpty()) return false
+        val launchIntent = packageManager.getLaunchIntentForPackage(cleanPkg) ?: return false
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runOnUiThread {
+            runCatching { startActivity(launchIntent) }
+        }
+        return true
+    }
+
+    inner class AndroidLauncherBridge {
+        @JavascriptInterface
+        fun getInstalledApps(): String = buildInstalledAppsJson()
+
+        @JavascriptInterface
+        fun launchApp(packageName: String): Boolean = launchPackageIfInstalled(packageName)
+    }
+
     inner class AndroidBridge {
         @JavascriptInterface
-        fun launchApp(packageName: String) {
-            runOnUiThread {
-                val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
-                if (launchIntent != null) {
-                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    startActivity(launchIntent)
-                } else {
-                    val marketIntent = Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse("market://details?id=\$packageName")
-                    )
-                    marketIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    runCatching { startActivity(marketIntent) }
-                }
-            }
-        }
+        fun launchApp(packageName: String): Boolean = launchPackageIfInstalled(packageName)
 
         @JavascriptInterface
         fun getMcuShortcutsJson(): String = McuShortcutManager.getShortcutsJson(this@MainActivity)
@@ -2610,23 +2656,10 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
 
         @JavascriptInterface
-        fun getInstalledAppsJson(): String {
-            val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
-                addCategory(Intent.CATEGORY_LAUNCHER)
-            }
-            val apps = packageManager.queryIntentActivities(mainIntent, 0)
-            val arr = JSONArray()
-            for (resolve in apps) {
-                val pkgName = resolve.activityInfo.packageName
-                if (pkgName == packageName) continue
-                val label = resolve.loadLabel(packageManager).toString()
-                val obj = JSONObject()
-                obj.put("name", label)
-                obj.put("packageName", pkgName)
-                arr.put(obj)
-            }
-            return arr.toString()
-        }
+        fun getInstalledAppsJson(): String = buildInstalledAppsJson()
+
+        @JavascriptInterface
+        fun getInstalledApps(): String = buildInstalledAppsJson()
 
         @JavascriptInterface
         fun saveWingBindingsJson(json: String) {

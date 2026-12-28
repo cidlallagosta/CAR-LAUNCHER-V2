@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { TwinSphereCockpit } from './components/TwinSphereCockpit';
 import {
@@ -13,6 +13,7 @@ import {
 import { NaviModule, ObdModule } from './components/modules/NaviAndObdModules';
 import { SettingsAndApkModal } from './components/modules/SettingsAndApkModal';
 import { WingAppPickerModal } from './components/modules/WingAppPickerModal';
+import { AppDrawerOverlay } from './components/modules/AppDrawerOverlay';
 import {
   AUDIO_TRACKS,
   DEFAULT_APPS,
@@ -43,6 +44,11 @@ import {
   resolveWeatherScene,
   WEATHER_SCENE_ORDER,
 } from './utils/weatherEngine';
+import {
+  getInstalledAppsFromNative,
+  isPackageInstalled,
+  launchNativeApp,
+} from './utils/androidLauncher';
 
 const STORAGE_SETTINGS_KEY = 'agama_launcher_settings_v1';
 const STORAGE_APPS_KEY = 'agama_launcher_apps_v1';
@@ -106,7 +112,11 @@ export default function App() {
 
   const [now, setNow] = useState<Date>(() => new Date());
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
+  const [showAppDrawer, setShowAppDrawer] = useState(false);
   const [pickingWingId, setPickingWingId] = useState<WingId | null>(null);
+  const [pickingNotice, setPickingNotice] = useState<string | null>(null);
+  const [launcherToast, setLauncherToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const [rightDialMode, setRightDialMode] = useState<RightDialMode>('radio');
 
   // Audio & Radio State
@@ -443,12 +453,34 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setActiveModal(null);
+        setShowAppDrawer(false);
         setPickingWingId(null);
+        setPickingNotice(null);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // Cleanup toast timer on unmount
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showLauncherToast = (message: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setLauncherToast(message);
+    toastTimerRef.current = window.setTimeout(() => {
+      setLauncherToast(null);
+      toastTimerRef.current = null;
+    }, 3200);
+  };
 
   const updateSettings = (patch: Partial<LauncherSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
@@ -647,8 +679,34 @@ export default function App() {
     );
   };
 
+  const handleLaunchPackage = (packageName: string, appName?: string) => {
+    carAudio.playClickBeep(700);
+    const label = appName || packageName;
+    const isEsLocal = settings.language === 'es';
+    const result = launchNativeApp(packageName);
+    if (result === 'launched') {
+      setShowAppDrawer(false);
+      setActiveModal(null);
+      return;
+    }
+    if (result === 'not_found') {
+      showLauncherToast(
+        isEsLocal
+          ? `${label} (${packageName}) no está instalada en este dispositivo.`
+          : `${label} (${packageName}) is not installed on this device.`
+      );
+      return;
+    }
+    showLauncherToast(
+      isEsLocal
+        ? `Vista previa PC: en Android abriría ${label} (${packageName})`
+        : `PC preview: on Android this opens ${label} (${packageName})`
+    );
+  };
+
   const handleLaunchApp = (app: CarAppItem) => {
     carAudio.playClickBeep(700);
+    const isEsLocal = settings.language === 'es';
     if (app.category === 'navi') {
       setNavAppActive(true);
       setNavAlert({
@@ -658,10 +716,18 @@ export default function App() {
         active: true,
       });
     }
-    const bridge = (window as unknown as { AndroidBridge?: { launchApp?: (pkg: string) => void } })
-      .AndroidBridge;
-    if (bridge?.launchApp) {
-      bridge.launchApp(app.packageName);
+    const result = launchNativeApp(app.packageName);
+    if (result === 'launched') {
+      setShowAppDrawer(false);
+      setActiveModal(null);
+      return;
+    }
+    if (result === 'not_found') {
+      showLauncherToast(
+        isEsLocal
+          ? `${app.name} (${app.packageName}) no está instalada en este dispositivo.`
+          : `${app.name} (${app.packageName}) is not installed on this device.`
+      );
       return;
     }
     if (app.deepLink === '#radio') {
@@ -677,11 +743,21 @@ export default function App() {
       setActiveModal('settings');
       return;
     }
-    window.location.href = app.deepLink;
+    showLauncherToast(
+      isEsLocal
+        ? `Vista previa PC: en Android abriría ${app.name} (${app.packageName})`
+        : `PC preview: on Android this opens ${app.name} (${app.packageName})`
+    );
   };
 
   const handleWingClick = (wingId: WingId) => {
     carAudio.playClickBeep(580);
+    if (wingId === 'apps') {
+      setShowAppDrawer(true);
+      return;
+    }
+
+    const isEsLocal = settings.language === 'es';
     const slot = wings.find((w) => w.id === wingId);
     const matchedApp = slot?.assignedAppId
       ? apps.find((a) => a.id === slot.assignedAppId)
@@ -689,45 +765,73 @@ export default function App() {
         ? apps.find((a) => a.packageName.toLowerCase() === slot.assignedPackageName?.toLowerCase())
         : undefined;
     const assignedPkg = slot?.assignedPackageName || matchedApp?.packageName;
+    const displayLabel =
+      slot?.assignedAppName || matchedApp?.name || (isEsLocal ? slot?.labelEs : slot?.labelEn) || wingId;
 
-    if (assignedPkg) {
+    if (!assignedPkg) {
+      setPickingNotice(null);
+      setPickingWingId(wingId);
+      return;
+    }
+
+    const { apps: installed, isNative } = getInstalledAppsFromNative();
+    if (!isPackageInstalled(assignedPkg, installed, isNative)) {
+      setPickingNotice(
+        isEsLocal
+          ? `La app vinculada (${assignedPkg}) no está instalada en este dispositivo. Elige una app instalada.`
+          : `Linked app (${assignedPkg}) is not installed on this device. Pick an installed app.`
+      );
+      setPickingWingId(wingId);
+      return;
+    }
+
+    const result = launchNativeApp(assignedPkg);
+    if (result === 'launched') {
       if (wingId === 'navi') setNavAppActive(true);
-      const bridge = (window as unknown as { AndroidBridge?: { launchApp?: (pkg: string) => void } })
-        .AndroidBridge;
-      if (bridge?.launchApp) {
-        bridge.launchApp(assignedPkg);
-        return;
-      }
-      if (matchedApp) {
-        handleLaunchApp(matchedApp);
-        return;
-      }
-      setActiveModal(wingId);
+      return;
+    }
+    if (result === 'not_found') {
+      setPickingNotice(
+        isEsLocal
+          ? `La app vinculada (${assignedPkg}) no está instalada en este dispositivo. Elige una app instalada.`
+          : `Linked app (${assignedPkg}) is not installed on this device. Pick an installed app.`
+      );
+      setPickingWingId(wingId);
       return;
     }
 
-    if (wingId === 'apps') {
-      setActiveModal('apps');
-      return;
-    }
-
-    // If no app is linked yet, open the Default App Selector modal
-    setPickingWingId(wingId);
+    showLauncherToast(
+      isEsLocal
+        ? `Vista previa PC: en Android abriría ${displayLabel} (${assignedPkg})`
+        : `PC preview: on Android this opens ${displayLabel} (${assignedPkg})`
+    );
   };
 
   const handleWingBindClick = (wingId: WingId) => {
     carAudio.playClickBeep(620);
+    if (wingId === 'apps') {
+      setShowAppDrawer(true);
+      return;
+    }
+    setPickingNotice(null);
     setPickingWingId(wingId);
   };
 
   const handleOpenNowPlayingApp = () => {
     carAudio.playClickBeep(600);
-    const bridge = (
-      window as unknown as { AndroidBridge?: { launchApp?: (pkg: string) => void } }
-    ).AndroidBridge;
-    if (liveMedia?.packageName && bridge?.launchApp) {
-      bridge.launchApp(liveMedia.packageName);
-      return;
+    const isEsLocal = settings.language === 'es';
+    if (liveMedia?.packageName) {
+      const res = launchNativeApp(liveMedia.packageName);
+      if (res === 'launched') return;
+      if (res === 'not_found') {
+        setPickingNotice(
+          isEsLocal
+            ? `La app multimedia (${liveMedia.packageName}) no está instalada. Elige una app.`
+            : `Media app (${liveMedia.packageName}) is not installed. Pick an app.`
+        );
+        setPickingWingId('music');
+        return;
+      }
     }
     const musicSlot = wings.find((w) => w.id === 'music');
     const matchedMusicApp = musicSlot?.assignedAppId
@@ -737,12 +841,15 @@ export default function App() {
         : undefined;
     const musicPkg = musicSlot?.assignedPackageName || matchedMusicApp?.packageName;
     if (musicPkg) {
-      if (bridge?.launchApp) {
-        bridge.launchApp(musicPkg);
-        return;
-      }
-      if (matchedMusicApp) {
-        handleLaunchApp(matchedMusicApp);
+      const res = launchNativeApp(musicPkg);
+      if (res === 'launched') return;
+      if (res === 'not_found') {
+        setPickingNotice(
+          isEsLocal
+            ? `La app vinculada (${musicPkg}) no está instalada. Elige una app instalada.`
+            : `Linked app (${musicPkg}) is not installed. Pick an installed app.`
+        );
+        setPickingWingId('music');
         return;
       }
     }
@@ -773,6 +880,7 @@ export default function App() {
       assignedAppName: selected.name,
       assignedPackageName: selected.packageName,
     });
+    setPickingNotice(null);
     setPickingWingId(null);
   };
 
@@ -783,6 +891,7 @@ export default function App() {
       assignedAppName: undefined,
       assignedPackageName: undefined,
     });
+    setPickingNotice(null);
   };
 
   const handleAddApp = (name: string, packageName: string) => {
@@ -1017,6 +1126,11 @@ export default function App() {
                   onOpenNotificationSettings={handleOpenNotificationSettings}
                   simDriving={simDriving}
                   onToggleSimDriving={handleToggleSimDriving}
+                  onOpenWingPicker={(wingId) => {
+                    setActiveModal(null);
+                    setPickingNotice(null);
+                    setPickingWingId(wingId);
+                  }}
                 />
               )}
             </div>
@@ -1024,7 +1138,17 @@ export default function App() {
         </div>
       )}
 
-      {/* Default App Binding Picker Modal (triggered by secondary inner icon buttons or unlinked main button) */}
+      {/* Full-screen Blue HUD App Drawer Overlay (APPS button) */}
+      {showAppDrawer && (
+        <AppDrawerOverlay
+          fallbackApps={apps}
+          lang={settings.language}
+          onLaunchPackage={handleLaunchPackage}
+          onClose={() => setShowAppDrawer(false)}
+        />
+      )}
+
+      {/* Default App Binding Picker Modal (triggered by secondary inner icon buttons, long-press, Settings, or missing linked app) */}
       {pickingWingId && (() => {
         const targetWing = wings.find((w) => w.id === pickingWingId);
         if (!targetWing) return null;
@@ -1034,12 +1158,27 @@ export default function App() {
             apps={apps}
             theme={theme}
             lang={settings.language}
+            noticeMessage={pickingNotice}
             onSelectApp={(app) => handleAssignWingApp(pickingWingId, app)}
             onResetDefault={() => handleResetWingApp(pickingWingId)}
-            onClose={() => setPickingWingId(null)}
+            onClose={() => {
+              setPickingNotice(null);
+              setPickingWingId(null);
+            }}
           />
         );
       })()}
+
+      {/* Non-blocking launcher notification toast */}
+      {launcherToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-[90] max-w-[90vw] px-5 py-3 rounded-2xl border border-amber-400/50 bg-[#0b1529]/95 text-amber-200 text-sm font-semibold shadow-[0_12px_32px_rgba(0,0,0,0.7)] backdrop-blur-md pointer-events-none text-center"
+        >
+          {launcherToast}
+        </div>
+      )}
     </main>
   );
 }

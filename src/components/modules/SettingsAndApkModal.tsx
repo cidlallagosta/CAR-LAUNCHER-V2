@@ -38,6 +38,7 @@ interface SettingsAndApkModalProps {
   onOpenNotificationSettings: () => boolean;
   simDriving: boolean;
   onToggleSimDriving: () => void;
+  onOpenWingPicker: (wingId: WingId) => void;
 }
 
 export const SettingsAndApkModal: React.FC<SettingsAndApkModalProps> = ({
@@ -54,6 +55,7 @@ export const SettingsAndApkModal: React.FC<SettingsAndApkModalProps> = ({
   onOpenNotificationSettings,
   simDriving,
   onToggleSimDriving,
+  onOpenWingPicker,
 }) => {
   const isEs = settings.language === 'es';
   const [tab, setTab] = useState<'settings' | 'apk'>(initialTab);
@@ -375,66 +377,116 @@ export const SettingsAndApkModal: React.FC<SettingsAndApkModalProps> = ({
             </div>
           </div>
 
-          {/* Left Sphere Connected Apps */}
+          {/* Connected Native Apps for the Sphere Buttons */}
           <div className="rounded-2xl bg-zinc-950/90 border border-white/10 p-4 flex flex-col gap-3">
             <div>
               <h4 className="text-sm font-semibold text-zinc-100">
                 {isEs
-                  ? 'Botones de la esfera izquierda (Apps conectadas)'
-                  : 'Left sphere buttons (Connected apps)'}
+                  ? 'Botones de la esfera (Apps nativas vinculadas)'
+                  : 'Sphere buttons (Linked native apps)'}
               </h4>
               <p className="text-xs text-zinc-400 mt-0.5">
                 {isEs
-                  ? 'Asigna la aplicación que se abrirá al pulsar cada sector o icono interior de la esfera.'
-                  : 'Assign which app opens when tapping each wing or inner sphere icon.'}
+                  ? 'Pulsa «Elegir app» para vincular cualquier app real instalada en Android. También puedes mantener pulsado el botón en la pantalla principal.'
+                  : 'Tap "Choose app" to link any real installed Android app. You can also long-press the button on the home cockpit.'}
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {wings.map((w) => (
-                <div
-                  key={w.id}
-                  className="rounded-xl bg-zinc-900/75 border border-white/10 p-3 flex flex-col gap-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                      {w.id}
-                    </span>
-                    <input
-                      type="text"
-                      maxLength={10}
-                      value={isEs ? w.labelEs : w.labelEn}
-                      onChange={(e) =>
-                        onUpdateWing(
-                          w.id,
-                          isEs ? { labelEs: e.target.value } : { labelEn: e.target.value }
-                        )
-                      }
-                      aria-label={isEs ? `Etiqueta ${w.id}` : `Label ${w.id}`}
-                      className="w-28 min-h-[30px] px-2 rounded-lg bg-zinc-950 border border-white/15 text-xs font-semibold text-zinc-100 text-right focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
-                  <select
-                    value={w.assignedAppId ?? ''}
-                    onChange={(e) =>
-                      onUpdateWing(w.id, {
-                        assignedAppId: e.target.value || undefined,
-                        packageName:
-                          apps.find((a) => a.id === e.target.value)?.packageName || w.packageName,
-                      })
-                    }
-                    className="min-h-[38px] px-2.5 rounded-lg bg-zinc-950 border border-white/15 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
+              {wings.map((w) => {
+                const isAppsDrawer = w.id === 'apps';
+                const linkedDisplay =
+                  w.assignedAppName ||
+                  apps.find((a) => a.id === w.assignedAppId)?.name ||
+                  (isEs ? 'Sin vincular' : 'Unlinked');
+                const linkedPkg =
+                  w.assignedPackageName ||
+                  apps.find((a) => a.id === w.assignedAppId)?.packageName ||
+                  '';
+
+                return (
+                  <div
+                    key={w.id}
+                    className="rounded-xl bg-zinc-900/75 border border-white/10 p-3 flex flex-col gap-2"
                   >
-                    <option value="">
-                      {isEs ? 'Panel integrado' : 'Built-in panel'}
-                    </option>
-                    {apps.map((app) => (
-                      <option key={app.id} value={app.id}>
-                        {app.name} ({app.packageName})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                        {w.id}
+                      </span>
+                      <input
+                        type="text"
+                        maxLength={10}
+                        value={isEs ? w.labelEs : w.labelEn}
+                        onChange={(e) =>
+                          onUpdateWing(
+                            w.id,
+                            isEs ? { labelEs: e.target.value } : { labelEn: e.target.value }
+                          )
+                        }
+                        aria-label={isEs ? `Etiqueta ${w.id}` : `Label ${w.id}`}
+                        className="w-28 min-h-[30px] px-2 rounded-lg bg-zinc-950 border border-white/15 text-xs font-semibold text-zinc-100 text-right focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+
+                    {isAppsDrawer ? (
+                      <div className="min-h-[40px] px-3 rounded-lg bg-zinc-950/70 border border-white/10 flex items-center text-xs text-sky-200/90 font-medium">
+                        {isEs
+                          ? 'Abre el cajón integrado de apps instaladas'
+                          : 'Opens built-in installed apps drawer'}
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center justify-between gap-2 min-h-[40px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-white/15">
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-zinc-100 truncate">
+                              {linkedDisplay}
+                            </p>
+                            {linkedPkg && (
+                              <p className="text-[10px] font-mono text-zinc-400 truncate">
+                                {linkedPkg}
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onOpenWingPicker(w.id)}
+                            className="shrink-0 min-h-[34px] px-3 rounded-lg text-[11px] font-bold cursor-pointer transition-all active:scale-95"
+                            style={{
+                              backgroundColor: 'rgba(255, 159, 28, 0.18)',
+                              color: '#FF9F1C',
+                              border: '1px solid rgba(255, 159, 28, 0.45)',
+                            }}
+                          >
+                            {isEs ? 'Elegir app' : 'Choose app'}
+                          </button>
+                        </div>
+
+                        <select
+                          value={w.assignedAppId ?? ''}
+                          onChange={(e) => {
+                            const selectedId = e.target.value;
+                            const found = apps.find((a) => a.id === selectedId);
+                            onUpdateWing(w.id, {
+                              assignedAppId: selectedId || undefined,
+                              assignedAppName: found?.name || undefined,
+                              assignedPackageName: found?.packageName || undefined,
+                            });
+                          }}
+                          className="min-h-[36px] px-2.5 rounded-lg bg-zinc-950 border border-white/10 text-[11px] text-zinc-300 focus:outline-none focus:border-amber-500"
+                        >
+                          <option value="">
+                            {isEs ? '— Selección rápida (predefinidas) —' : '— Quick preset select —'}
+                          </option>
+                          {apps.map((app) => (
+                            <option key={app.id} value={app.id}>
+                              {app.name} ({app.packageName})
+                            </option>
+                          ))}
+                        </select>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 

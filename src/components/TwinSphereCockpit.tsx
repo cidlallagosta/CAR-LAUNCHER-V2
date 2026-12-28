@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -127,6 +127,36 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
   onOpenNowPlayingApp,
 }) => {
   const isEs = settings.language === 'es';
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressFiredRef = useRef(false);
+
+  const cancelWingLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const startWingLongPress = (wingId: WingId) => {
+    if (wingId === 'apps') return;
+    cancelWingLongPress();
+    longPressFiredRef.current = false;
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressFiredRef.current = true;
+      longPressTimerRef.current = null;
+      onWingBindClick(wingId);
+    }, 550);
+  };
+
+  const handleMainWingClick = (wingId: WingId) => {
+    cancelWingLongPress();
+    if (longPressFiredRef.current) {
+      longPressFiredRef.current = false;
+      return;
+    }
+    onWingClick(wingId);
+  };
+
   const weatherPalette = WEATHER_PALETTES[weatherScene];
   const weatherLabel = isEs
     ? weatherMode === 'auto'
@@ -779,9 +809,16 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
                       >
                         <button
                           type="button"
-                          onClick={() => onWingClick(w.id)}
+                          onPointerDown={() => startWingLongPress(w.id)}
+                          onPointerUp={cancelWingLongPress}
+                          onPointerLeave={cancelWingLongPress}
+                          onPointerCancel={cancelWingLongPress}
+                          onContextMenu={(e) => {
+                            if (w.id !== 'apps') e.preventDefault();
+                          }}
+                          onClick={() => handleMainWingClick(w.id)}
                           title={mainTooltip}
-                          className="flex-[1_1_72%] min-w-0 h-full px-3 sm:px-4 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors duration-100 hover:bg-white/[0.06] active:bg-white/[0.18] focus-visible:outline-none focus-visible:bg-white/[0.12] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FF9F1C]"
+                          className="flex-[1_1_72%] min-w-0 h-full px-3 sm:px-4 flex flex-col items-center justify-center gap-1 cursor-pointer select-none transition-colors duration-100 hover:bg-white/[0.06] active:bg-white/[0.18] focus-visible:outline-none focus-visible:bg-white/[0.12] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FF9F1C]"
                           style={{
                             borderRight: '2px dashed rgba(255, 255, 255, 0.25)',
                           }}
@@ -1064,9 +1101,16 @@ export const TwinSphereCockpit: React.FC<TwinSphereCockpitProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => onWingClick(w.id)}
+                        onPointerDown={() => startWingLongPress(w.id)}
+                        onPointerUp={cancelWingLongPress}
+                        onPointerLeave={cancelWingLongPress}
+                        onPointerCancel={cancelWingLongPress}
+                        onContextMenu={(e) => {
+                          if (w.id !== 'apps') e.preventDefault();
+                        }}
+                        onClick={() => handleMainWingClick(w.id)}
                         title={mainTooltip}
-                        className="flex-[1_1_72%] min-w-0 h-full px-3 sm:px-4 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors duration-100 hover:bg-white/[0.06] active:bg-white/[0.18] focus-visible:outline-none focus-visible:bg-white/[0.12] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FF9F1C]"
+                        className="flex-[1_1_72%] min-w-0 h-full px-3 sm:px-4 flex flex-col items-center justify-center gap-1 cursor-pointer select-none transition-colors duration-100 hover:bg-white/[0.06] active:bg-white/[0.18] focus-visible:outline-none focus-visible:bg-white/[0.12] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FF9F1C]"
                         style={{
                           borderLeft: '2px dashed rgba(255, 255, 255, 0.25)',
                         }}

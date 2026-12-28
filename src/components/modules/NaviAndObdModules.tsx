@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Activity,
   BatteryCharging,
@@ -16,6 +16,7 @@ import {
   ThemePreset,
   VehicleTelemetry,
 } from '../../types/launcher';
+import { launchNativeApp } from '../../utils/androidLauncher';
 
 interface NaviModuleProps {
   theme: ThemePreset;
@@ -45,24 +46,32 @@ export const NaviModule: React.FC<NaviModuleProps> = ({
   onSetNavAlert,
 }) => {
   const isEs = lang === 'es';
+  const [launchNotice, setLaunchNotice] = useState<string | null>(null);
   const speedDisplay =
     unit === 'mph' ? Math.round(telemetry.speedKmh * 0.621371) : Math.round(telemetry.speedKmh);
 
   const openExternalMaps = (provider: 'google' | 'waze') => {
-    const lat = gpsCoords?.lat ?? 40.4168;
-    const lng = gpsCoords?.lng ?? -3.7038;
-    const url =
-      provider === 'google'
-        ? `https://www.google.com/maps/@${lat},${lng},15z`
-        : `https://www.waze.com/ul?ll=${lat}%2C${lng}&navigate=yes`;
-
-    // Use AndroidBridge if running inside compiled APK
-    const bridge = (window as unknown as { AndroidBridge?: { launchApp?: (pkg: string) => void } }).AndroidBridge;
-    if (bridge?.launchApp) {
-      bridge.launchApp(provider === 'google' ? 'com.google.android.apps.maps' : 'com.waze');
+    const pkg = provider === 'google' ? 'com.google.android.apps.maps' : 'com.waze';
+    const label = provider === 'google' ? 'Google Maps' : 'Waze';
+    const result = launchNativeApp(pkg);
+    if (result === 'launched') {
+      setLaunchNotice(null);
+      onSetNavAlert('right', label);
       return;
     }
-    window.location.href = url;
+    if (result === 'not_found') {
+      setLaunchNotice(
+        isEs
+          ? `${label} (${pkg}) no está instalada en este dispositivo.`
+          : `${label} (${pkg}) is not installed on this device.`
+      );
+      return;
+    }
+    setLaunchNotice(
+      isEs
+        ? `Vista previa PC: en Android abriría directamente ${label} (${pkg}).`
+        : `PC preview: on Android this would launch ${label} (${pkg}) directly.`
+    );
   };
 
   return (
@@ -225,6 +234,12 @@ export const NaviModule: React.FC<NaviModuleProps> = ({
           <ExternalLink size={16} className="text-zinc-400" />
         </button>
       </div>
+
+      {launchNotice && (
+        <p className="text-xs font-medium text-amber-300 bg-amber-500/10 border border-amber-400/35 rounded-xl px-3.5 py-2.5">
+          {launchNotice}
+        </p>
+      )}
     </div>
   );
 };

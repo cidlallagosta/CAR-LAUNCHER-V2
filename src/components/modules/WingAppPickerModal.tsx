@@ -19,17 +19,19 @@ import {
   X,
 } from 'lucide-react';
 import { CarAppItem, LanguageCode, ThemePreset, WingSlotConfig } from '../../types/launcher';
-
-interface NativeInstalledApp {
-  name: string;
-  packageName: string;
-}
+import {
+  getInstalledAppsFromNative,
+  guessAppAccentColor,
+  guessAppIconKey,
+  NativeAppInfo,
+} from '../../utils/androidLauncher';
 
 interface WingAppPickerModalProps {
   wing: WingSlotConfig;
   apps: CarAppItem[];
   theme: ThemePreset;
   lang: LanguageCode;
+  noticeMessage?: string | null;
   onSelectApp: (app: { id?: string; name: string; packageName: string; color?: string }) => void;
   onResetDefault: () => void;
   onClose: () => void;
@@ -66,41 +68,21 @@ function renderAppIcon(iconKey: CarAppItem['iconKey'], color: string) {
 export const WingAppPickerModal: React.FC<WingAppPickerModalProps> = ({
   wing,
   apps,
-  theme,
   lang,
+  noticeMessage,
   onSelectApp,
   onResetDefault,
   onClose,
 }) => {
   const isEs = lang === 'es';
   const [query, setQuery] = useState('');
-  const [nativeApps, setNativeApps] = useState<NativeInstalledApp[]>([]);
+  const [nativeApps, setNativeApps] = useState<NativeAppInfo[]>([]);
   const [hasNativeBridge, setHasNativeBridge] = useState(false);
 
   const loadNativeApps = () => {
-    const bridge = (
-      window as unknown as {
-        AndroidBridge?: { getInstalledAppsJson?: () => string };
-      }
-    ).AndroidBridge;
-    if (!bridge?.getInstalledAppsJson) {
-      setHasNativeBridge(false);
-      return;
-    }
-    setHasNativeBridge(true);
-    try {
-      const raw = bridge.getInstalledAppsJson();
-      const parsed = JSON.parse(raw) as NativeInstalledApp[];
-      if (Array.isArray(parsed)) {
-        setNativeApps(
-          parsed
-            .filter((item) => item && typeof item.packageName === 'string' && item.packageName.trim())
-            .sort((a, b) => (a.name || a.packageName).localeCompare(b.name || b.packageName))
-        );
-      }
-    } catch {
-      // Ignore malformed native app list
-    }
+    const res = getInstalledAppsFromNative();
+    setHasNativeBridge(res.isNative);
+    setNativeApps(res.apps);
   };
 
   useEffect(() => {
@@ -115,51 +97,47 @@ export const WingAppPickerModal: React.FC<WingAppPickerModalProps> = ({
       packageName: string;
       color: string;
       iconKey: CarAppItem['iconKey'];
+      iconBase64?: string;
       source: 'preset' | 'android';
     }[] = [];
 
-    for (const app of apps) {
-      if (!app.packageName) continue;
-      seen.add(app.packageName.toLowerCase());
-      list.push({
-        id: app.id,
-        name: app.name,
-        packageName: app.packageName,
-        color: app.color || '#FF9F1C',
-        iconKey: app.iconKey,
-        source: 'preset',
-      });
-    }
-
+    // On real Android device with installed apps, show real installed apps FIRST with their real icons!
     for (const nat of nativeApps) {
       const key = nat.packageName.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      const low = `${nat.name} ${nat.packageName}`.toLowerCase();
-      const iconKey: CarAppItem['iconKey'] = low.includes('radio')
-        ? 'radio'
-        : low.includes('map') || low.includes('waze') || low.includes('navi') || low.includes('sygic')
-          ? 'map'
-          : low.includes('phone') || low.includes('dial') || low.includes('call') || low.includes('voz') || low.includes('bt')
-            ? 'phone'
-            : low.includes('music') || low.includes('spotify') || low.includes('deezer') || low.includes('audible')
-              ? 'music'
-              : low.includes('chrome') || low.includes('browser') || low.includes('web')
-                ? 'globe'
-                : low.includes('setting')
-                  ? 'settings'
-                  : 'gauge';
+      const matchedPreset = apps.find((a) => a.packageName.toLowerCase() === key);
       list.push({
-        name: nat.name || nat.packageName,
+        id: matchedPreset?.id,
+        name: nat.name || matchedPreset?.name || nat.packageName,
         packageName: nat.packageName,
-        color: '#FF9F1C',
-        iconKey,
+        color: matchedPreset?.color || guessAppAccentColor(nat.name, nat.packageName),
+        iconKey: matchedPreset?.iconKey || guessAppIconKey(nat.name, nat.packageName),
+        iconBase64: nat.iconBase64,
         source: 'android',
       });
     }
 
+    // Add preset automotive shortcuts only when previewing on PC (or if native returned empty)
+    if (!hasNativeBridge || nativeApps.length === 0) {
+      for (const app of apps) {
+        if (!app.packageName) continue;
+        const key = app.packageName.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        list.push({
+          id: app.id,
+          name: app.name,
+          packageName: app.packageName,
+          color: app.color || '#FF9F1C',
+          iconKey: app.iconKey,
+          source: 'preset',
+        });
+      }
+    }
+
     return list;
-  }, [apps, nativeApps]);
+  }, [apps, nativeApps, hasNativeBridge]);
 
   const filteredApps = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -256,6 +234,13 @@ export const WingAppPickerModal: React.FC<WingAppPickerModalProps> = ({
           )}
         </div>
 
+        {/* Optional Notice when previously saved package is not installed */}
+        {noticeMessage && (
+          <div className="px-5 py-2.5 bg-amber-500/15 border-b border-amber-400/35 text-amber-200 text-sm font-semibold shrink-0">
+            {noticeMessage}
+          </div>
+        )}
+
         {/* Scrollable Touch App Grid */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5">
           <div className="flex items-center justify-between mb-3 px-1">
@@ -308,10 +293,23 @@ export const WingAppPickerModal: React.FC<WingAppPickerModalProps> = ({
                     }}
                   >
                     <div
-                      className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border border-white/15"
-                      style={{ backgroundColor: `${item.color}22` }}
+                      className="w-11 h-11 rounded-xl overflow-hidden flex items-center justify-center shrink-0 border border-white/15"
+                      style={{
+                        backgroundColor: item.iconBase64
+                          ? 'rgba(255,255,255,0.08)'
+                          : `${item.color}22`,
+                      }}
                     >
-                      {renderAppIcon(item.iconKey, item.color)}
+                      {item.iconBase64 ? (
+                        <img
+                          src={item.iconBase64}
+                          alt={item.name}
+                          className="w-full h-full object-contain p-0.5"
+                          draggable={false}
+                        />
+                      ) : (
+                        renderAppIcon(item.iconKey, item.color)
+                      )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="font-display font-bold text-lg leading-tight text-white truncate">
