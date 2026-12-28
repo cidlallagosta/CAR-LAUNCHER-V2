@@ -75,17 +75,20 @@ jobs:
           else
             keytool -genkey -v -keystore android/app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-          # Incrementar versionCode automáticamente en cada compilación
+          # Incrementar versionCode y versionName automáticamente en cada compilación
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/g" android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "1.0.${{ github.run_number }}"/g' android/app/build.gradle
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Publicar nueva versión (Release) con APK
+      - name: Renombrar APK y publicar nueva versión (Release)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v1.0.${{ github.run_number }}"
-          gh release create "$TAG" android/app/build/outputs/apk/debug/app-debug.apk \
+          APK_NAME="CarLauncher-${TAG}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
+          gh release create "$TAG" "$APK_NAME" \
             --title "CarLauncher $TAG" \
             --notes "Compilación automática con firma persistente, icono a tamaño completo y UI adaptada a 1280x720 px."
