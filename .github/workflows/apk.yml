@@ -46,13 +46,14 @@ jobs:
           }
           EOF
           npx cap add android
-          # Recortar márgenes vacíos y ampliar el icono al tamaño completo estándar de Android
+          # Recortar márgenes vacíos, eliminar .webp y escalar al 100% sin borde blanco
           if [ -f "public/app-icon.png" ]; then
             sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
             rm -rf android/app/src/main/res/mipmap-anydpi-v26
-            convert public/app-icon.png -trim +repage -resize 480x480 -background none -gravity center -extent 512x512 public/app-icon-full.png
+            convert public/app-icon.png -trim +repage -resize 512x512! public/app-icon-full.png
             for dir in android/app/src/main/res/mipmap-*dpi; do
               if [ -d "$dir" ]; then
+                rm -f "$dir"/ic_launcher*.webp "$dir"/ic_launcher*.png
                 cp public/app-icon-full.png "$dir/ic_launcher.png"
                 cp public/app-icon-full.png "$dir/ic_launcher_round.png"
                 cp public/app-icon-full.png "$dir/ic_launcher_foreground.png"
@@ -70,7 +71,7 @@ jobs:
         run: |
           # Restaurar siempre el mismo keystore fijo para instalar futuras versiones encima sin desinstalar
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/debug.keystore
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > android/app/debug.keystore
           else
             keytool -genkey -v -keystore android/app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
