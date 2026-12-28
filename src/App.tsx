@@ -706,6 +706,11 @@ export default function App() {
       return;
     }
 
+    if (wingId === 'apps') {
+      setActiveModal('apps');
+      return;
+    }
+
     // If no app is linked yet, open the Default App Selector modal
     setPickingWingId(wingId);
   };
@@ -1010,6 +1015,8 @@ export default function App() {
                   onInstallPwa={install}
                   notificationAccessGranted={notificationAccessGranted}
                   onOpenNotificationSettings={handleOpenNotificationSettings}
+                  simDriving={simDriving}
+                  onToggleSimDriving={handleToggleSimDriving}
                 />
               )}
             </div>

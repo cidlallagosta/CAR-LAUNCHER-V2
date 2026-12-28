@@ -52,12 +52,57 @@ export const THEME_PRESETS: ThemePreset[] = [
 ];
 
 export const DEFAULT_WINGS: WingSlotConfig[] = [
-  { id: 'radio', labelEs: 'RADIO', labelEn: 'RADIO', packageName: 'com.android.fmradio' },
-  { id: 'navi', labelEs: 'NAVI', labelEn: 'NAVI', packageName: 'com.google.android.apps.maps' },
-  { id: 'music', labelEs: 'MÚSICA', labelEn: 'MUSIC', packageName: 'com.spotify.music' },
-  { id: 'phone', labelEs: 'TELÉFONO', labelEn: 'PHONE', packageName: 'com.android.dialer' },
-  { id: 'internet', labelEs: 'INTERNET', labelEn: 'INTERNET', packageName: 'com.android.chrome' },
-  { id: 'apps', labelEs: 'APPS', labelEn: 'APPS', packageName: 'android.intent.category.APP_LAUNCHER' },
+  {
+    id: 'radio',
+    labelEs: 'RADIO',
+    labelEn: 'RADIO',
+    packageName: 'com.cidlallagosta.miradio',
+    assignedAppId: 'miradio',
+    assignedAppName: 'MI-RADIO-V2',
+    assignedPackageName: 'com.cidlallagosta.miradio',
+  },
+  {
+    id: 'navi',
+    labelEs: 'NAVI',
+    labelEn: 'NAVI',
+    packageName: 'com.google.android.apps.maps',
+    assignedAppId: 'maps',
+    assignedAppName: 'Google Maps',
+    assignedPackageName: 'com.google.android.apps.maps',
+  },
+  {
+    id: 'music',
+    labelEs: 'MÚSICA',
+    labelEn: 'MUSIC',
+    packageName: 'com.spotify.music',
+    assignedAppId: 'spotify',
+    assignedAppName: 'Spotify',
+    assignedPackageName: 'com.spotify.music',
+  },
+  {
+    id: 'phone',
+    labelEs: 'TELÉFONO',
+    labelEn: 'PHONE',
+    packageName: 'com.cidlallagosta.llamadaporvoz',
+    assignedAppId: 'llamada_voz',
+    assignedAppName: 'Llamada-por-voz',
+    assignedPackageName: 'com.cidlallagosta.llamadaporvoz',
+  },
+  {
+    id: 'internet',
+    labelEs: 'INTERNET',
+    labelEn: 'INTERNET',
+    packageName: 'com.android.chrome',
+    assignedAppId: 'chrome',
+    assignedAppName: 'Navegador Web',
+    assignedPackageName: 'com.android.chrome',
+  },
+  {
+    id: 'apps',
+    labelEs: 'APPS',
+    labelEn: 'APPS',
+    packageName: 'android.intent.category.APP_LAUNCHER',
+  },
 ];
 
 export const DEFAULT_APPS: CarAppItem[] = [
@@ -79,6 +124,16 @@ export const DEFAULT_APPS: CarAppItem[] = [
     deepLink: 'https://www.waze.com/live-map',
     color: '#38bdf8',
     iconKey: 'compass',
+    pinned: true,
+  },
+  {
+    id: 'magicearth',
+    name: 'Magic Earth',
+    category: 'navi',
+    packageName: 'com.generalmagic.magicearth',
+    deepLink: 'https://www.magicearth.com',
+    color: '#10b981',
+    iconKey: 'map',
     pinned: true,
   },
   {

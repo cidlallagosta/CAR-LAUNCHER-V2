@@ -6,6 +6,7 @@ import {
   Download,
   ExternalLink,
   FileArchive,
+  Gauge,
   Music,
   Palette,
   Sliders,
@@ -35,6 +36,8 @@ interface SettingsAndApkModalProps {
   onInstallPwa: () => void;
   notificationAccessGranted: boolean;
   onOpenNotificationSettings: () => boolean;
+  simDriving: boolean;
+  onToggleSimDriving: () => void;
 }
 
 export const SettingsAndApkModal: React.FC<SettingsAndApkModalProps> = ({
@@ -49,6 +52,8 @@ export const SettingsAndApkModal: React.FC<SettingsAndApkModalProps> = ({
   onInstallPwa,
   notificationAccessGranted,
   onOpenNotificationSettings,
+  simDriving,
+  onToggleSimDriving,
 }) => {
   const isEs = settings.language === 'es';
   const [tab, setTab] = useState<'settings' | 'apk'>(initialTab);
@@ -186,6 +191,49 @@ export const SettingsAndApkModal: React.FC<SettingsAndApkModalProps> = ({
                   : 'Inside the Android APK, this button opens Android Notification Access settings directly so you can enable CarLauncher in one tap.'}
               </p>
             )}
+          </div>
+
+          {/* Drive Simulation Mode (moved from top bar) */}
+          <div className="rounded-2xl bg-zinc-950/90 border border-white/10 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: simDriving ? theme.accentSoft : 'rgba(39, 39, 42, 0.85)',
+                  color: simDriving ? theme.accent : '#a1a1aa',
+                }}
+              >
+                <Gauge size={20} strokeWidth={2.3} />
+              </div>
+              <div>
+                <h4 className="text-sm font-semibold text-zinc-100">
+                  {isEs ? 'Modo Simulación' : 'Simulation Mode'}
+                </h4>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  {isEs
+                    ? 'Simula velocidad GPS, RPM y ruta en pantalla sin mover el vehículo.'
+                    : 'Simulates GPS speed, RPM, and route motion on screen while parked.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onToggleSimDriving}
+              className="min-h-[46px] px-5 rounded-xl font-bold text-xs sm:text-sm cursor-pointer shrink-0 transition-all active:scale-95 whitespace-nowrap"
+              style={{
+                backgroundColor: simDriving ? theme.accent : 'rgba(24, 24, 27, 0.95)',
+                color: simDriving ? '#090a0d' : '#f4f4f5',
+                border: simDriving ? `1px solid ${theme.accent}` : '1px solid rgba(255,255,255,0.18)',
+              }}
+            >
+              {simDriving
+                ? isEs
+                  ? 'En Ruta (Activo)'
+                  : 'Driving (Active)'
+                : isEs
+                  ? 'Activar Simulación'
+                  : 'Start Simulation'}
+            </button>
           </div>
 
           {/* Theme Palette Selector */}
